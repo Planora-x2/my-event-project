@@ -1,0 +1,50 @@
+<div class="wlp-wrap" [class.compact]="compact">
+  <div class="wlp-bar">
+    <div class="wlp-input-wrap">
+      <input
+        type="text"
+        [ngModel]="query || selectedLabel"
+        (ngModelChange)="onQueryChange($event)"
+        (focus)="onFocus()"
+        [placeholder]="placeholder"
+        aria-label="Search worldwide location" />
+      <button
+        *ngIf="query || selectedLabel"
+        type="button"
+        class="wlp-x"
+        (click)="clearSelection()"
+        aria-label="Clear location">
+        ×
+      </button>
+
+      <div class="wlp-menu card" *ngIf="dropdownOpen && suggestions.length > 0">
+        <div class="wlp-menu-head">
+          <span>{{ query ? 'Worldwide Matches' : 'Popular Destinations Worldwide' }}</span>
+          <button type="button" class="wlp-close" (click)="dropdownOpen = false">Close</button>
+        </div>
+        <button
+          type="button"
+          class="wlp-opt"
+          *ngFor="let s of suggestions"
+          (click)="selectPlace(s)">
+          <strong>{{ s.city || s.label }}</strong>
+          <small>{{ s.label }}</small>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="btn ghost sm" [disabled]="locating" (click)="useMyLocation()">
+      {{ locating ? 'Locating...' : 'My location' }}
+    </button>
+    <button type="button" class="btn ghost sm" (click)="toggleWorldMap()">
+      {{ showWorldMap ? 'Hide map' : 'World map' }}
+    </button>
+  </div>
+
+  <p class="err" *ngIf="gpsError">{{ gpsError }}</p>
+
+  <div *ngIf="showWorldMap" class="wlp-map-box">
+    <div [id]="mapId" class="wlp-map"></div>
+    <small class="sub">Click anywhere across the world on the map to select a location.</small>
+  </div>
+</div>

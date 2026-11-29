@@ -1,0 +1,529 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R] /Count 5 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 4763 >>
+stream
+0.984 0.973 0.953 rg
+0 0 612 792 re f
+0.290 0.145 0.271 rg
+0 714 612 78 re f
+0.788 0.663 0.384 rg
+0 711 612 3 re f
+1 1 1 rg
+BT /F2 17 Tf 36 761 Td (ETERNALLY YOURS) Tj ET
+BT /F1 7.5 Tf 36 749 Td (PLAN MY EVENTS) Tj ET
+BT /F2 11 Tf 36 728 Td (Complete Business Flow & Architecture) Tj ET
+BT /F1 9 Tf 400 756 Td (Executive Overview) Tj ET
+BT /F1 9 Tf 520 728 Td (Page 1 of 5) Tj ET
+0.918 0.882 0.847 rg
+36 42 540 1 re f
+0.431 0.373 0.424 rg
+BT /F1 8 Tf 36 26 Td (Eternally Yours  |  Kerala-First Wedding Marketplace  |  Option B Integrated Payment Architecture) Tj ET
+0.953 0.925 0.886 rg
+36 678 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 684 Td (1. Platform Positioning & Option B Marketplace Boundary) Tj ET
+0.165 0.118 0.161 rg
+BT /F1 9.5 Tf 44 660 Td (Eternally Yours connects Couples, Wedding Vendors, and Admin Operations in one) Tj ET
+BT /F1 9.5 Tf 44 647 Td (integrated Kerala-first wedding marketplace built on Django 5.2 + Angular 21.) Tj ET
+0.165 0.118 0.161 rg
+BT /F1 9.5 Tf 44 632 Td (Following Option B \(Integrated Platform Payments\), Eternally Yours manages booking) Tj ET
+BT /F1 9.5 Tf 44 619 Td (orchestration, itemized quotations, payment milestones, 4% commission snapshots, refund) Tj ET
+BT /F1 9.5 Tf 44 606 Td (policies, and immutable accounting records, while an authorized payment partner) Tj ET
+BT /F1 9.5 Tf 44 593 Td (\(Razorpay Route / Cashfree Easy Split\) performs payment collection and merchant split) Tj ET
+BT /F1 9.5 Tf 44 580 Td (settlements.) Tj ET
+0.960 0.935 0.945 rg
+36.0 521 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+36.0 521 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 41.0 549 Td (1. Discover) Tj ET
+BT /F2 7.6 Tf 41.0 537 Td (Search & GPS Map) Tj ET
+BT /F2 9 Tf 138.6 540 Td (->) Tj ET
+0.960 0.935 0.945 rg
+145.6 521 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+145.6 521 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 150.6 549 Td (2. Quote PDF) Tj ET
+BT /F2 7.6 Tf 150.6 537 Td (Itemized & Terms) Tj ET
+BT /F2 9 Tf 248.2 540 Td (->) Tj ET
+0.960 0.935 0.945 rg
+255.2 521 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+255.2 521 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 260.2 549 Td (3. Accept) Tj ET
+BT /F2 7.6 Tf 260.2 537 Td (4% Split Snapshot) Tj ET
+BT /F2 9 Tf 357.8 540 Td (->) Tj ET
+0.960 0.935 0.945 rg
+364.8 521 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+364.8 521 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 369.8 549 Td (4. Checkout) Tj ET
+BT /F2 7.6 Tf 369.8 537 Td (UPI / Card / NB) Tj ET
+BT /F2 9 Tf 467.4 540 Td (->) Tj ET
+0.960 0.935 0.945 rg
+474.4 521 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+474.4 521 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 479.4 549 Td (5. Settled) Tj ET
+BT /F2 7.6 Tf 479.4 537 Td (Ledger & Receipt) Tj ET
+0.953 0.925 0.886 rg
+36 497 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 503 Td (2. Core Actors & Role-Based Portals) Tj ET
+0.290 0.145 0.271 rg
+36 474 540 18 re f
+1 1 1 rg
+BT /F2 8.5 Tf 42 480 Td (Actor / Role) Tj ET
+BT /F2 8.5 Tf 162 480 Td (Primary Workspace) Tj ET
+BT /F2 8.5 Tf 307 480 Td (Core Capabilities) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 457 m 576 457 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 463 Td (Couple \(USER\)) Tj ET
+BT /F1 8.5 Tf 162 463 Td (/ , /planning, /budget) Tj ET
+BT /F1 8.5 Tf 307 463 Td (Discover, Ceremonies, Cards, Split Pay, RSVP) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 440 m 576 440 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 446 Td (Vendor \(CLIENT\)) Tj ET
+BT /F1 8.5 Tf 162 446 Td (/client-dashboard, /payouts) Tj ET
+BT /F1 8.5 Tf 307 446 Td (Listings, Calendar, Quotes, KYC, Settlements) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 423 m 576 423 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 429 Td (Collaborator) Tj ET
+BT /F1 8.5 Tf 162 429 Td (/planning \(Shared\)) Tj ET
+BT /F1 8.5 Tf 307 429 Td (Co-Planner / Planner / Family / Viewer RBAC) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 406 m 576 406 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 412 Td (Admin \(ADMIN\)) Tj ET
+BT /F1 8.5 Tf 162 412 Td (/admin-dashboard, /finance) Tj ET
+BT /F1 8.5 Tf 307 412 Td (Approvals, KYC Gate, Refunds, Recon, Audit) Tj ET
+0.953 0.925 0.886 rg
+36 384 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 390 Td (3. Scale, Security & Compliance Foundations) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 366 Td (Scale: Database indexes cover 10L+ rows with StandardPagination \(50/page\), SQL) Tj ET
+BT /F1 9.5 Tf 44 353 Td (aggregations, GZip compression, SQLite WAL / MySQL persistent connections, and) Tj ET
+BT /F1 9.5 Tf 44 340 Td (lazy-loaded Angular bundles \(~182 KB initial transfer\).) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 325 Td (Security: JWT auth + session revocation, password hashing, email/SMS OTP verification,) Tj ET
+BT /F1 9.5 Tf 44 312 Td (TOTP MFA, object-level permissions, and HMAC-SHA256 raw-body webhook validation.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 8 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+8 0 obj
+<< /Length 4003 >>
+stream
+0.984 0.973 0.953 rg
+0 0 612 792 re f
+0.290 0.145 0.271 rg
+0 714 612 78 re f
+0.788 0.663 0.384 rg
+0 711 612 3 re f
+1 1 1 rg
+BT /F2 17 Tf 36 761 Td (ETERNALLY YOURS) Tj ET
+BT /F1 7.5 Tf 36 749 Td (PLAN MY EVENTS) Tj ET
+BT /F2 11 Tf 36 728 Td (Couple End-to-End Journey) Tj ET
+BT /F1 9 Tf 400 756 Td (Discovery to Celebration) Tj ET
+BT /F1 9 Tf 520 728 Td (Page 2 of 5) Tj ET
+0.918 0.882 0.847 rg
+36 42 540 1 re f
+0.431 0.373 0.424 rg
+BT /F1 8 Tf 36 26 Td (Eternally Yours  |  Kerala-First Wedding Marketplace  |  Option B Integrated Payment Architecture) Tj ET
+0.953 0.925 0.886 rg
+36 678 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 684 Td (1. Discovery & Global Location Matching) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 660 Td (Discovery \(/\): Couples filter by universal keyword \(?q= across service title, category,) Tj ET
+BT /F1 9.5 Tf 44 647 Td (description, venue, country/state/district, vendor name\), budget, rating, category) Tj ET
+BT /F1 9.5 Tf 44 634 Td (chips, GPS 'My Location', worldwide Nominatim search, or interactive World Map pins.) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 619 Td (Availability: Backend pre-filters using indexed lat/lng bounding box before exact) Tj ET
+BT /F1 9.5 Tf 44 606 Td (Haversine distance evaluation and checks blocked dates + existing confirmed bookings) Tj ET
+BT /F1 9.5 Tf 44 593 Td (before accepting new enquiries.) Tj ET
+0.953 0.925 0.886 rg
+36 568 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 574 Td (2. Connected Planning Workspace \(/planning\)) Tj ET
+0.960 0.935 0.945 rg
+36.0 506 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+36.0 506 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 41.0 534 Td (Overview Hero) Tj ET
+BT /F2 7.6 Tf 41.0 522 Td (Countdown & KPIs) Tj ET
+BT /F2 9 Tf 138.6 525 Td (->) Tj ET
+0.960 0.935 0.945 rg
+145.6 506 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+145.6 506 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 150.6 534 Td (Ceremonies) Tj ET
+BT /F2 7.6 Tf 150.6 522 Td (Multi-Event Sync) Tj ET
+BT /F2 9 Tf 248.2 525 Td (->) Tj ET
+0.960 0.935 0.945 rg
+255.2 506 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+255.2 506 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 260.2 534 Td (Checklists) Tj ET
+BT /F2 7.6 Tf 260.2 522 Td (Subtasks & Bulk) Tj ET
+BT /F2 9 Tf 357.8 525 Td (->) Tj ET
+0.960 0.935 0.945 rg
+364.8 506 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+364.8 506 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 369.8 534 Td (Timeline) Tj ET
+BT /F2 7.6 Tf 369.8 522 Td (Calendar & List) Tj ET
+BT /F2 9 Tf 467.4 525 Td (->) Tj ET
+0.960 0.935 0.945 rg
+474.4 506 101.6 44 re f
+0.788 0.663 0.384 RG 0.8 w
+474.4 506 101.6 44 re S
+0.290 0.145 0.271 rg
+BT /F2 7.6 Tf 479.4 534 Td (Documents) Tj ET
+BT /F2 7.6 Tf 479.4 522 Td (Contracts & Proofs) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 492 Td (Connected Flow: Creating a WeddingCeremony automatically creates/updates a linked) Tj ET
+BT /F1 9.5 Tf 44 479 Td (TimelineMilestone; confirming a vendor booking reflects automatically inside Ceremonies,) Tj ET
+BT /F1 9.5 Tf 44 466 Td (Overview KPIs, and Budget totals without duplicating records.) Tj ET
+0.953 0.925 0.886 rg
+36 441 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 447 Td (3. Quotation, Checkout & Digital Wedding Card Suite) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 423 Td (Checkout: Couple reviews vendor quote breakdown + 4% split snapshot + cancellation) Tj ET
+BT /F1 9.5 Tf 44 410 Td (policy tiers, explicitly clicks Accept Quote Terms, and initiates split milestone) Tj ET
+BT /F1 9.5 Tf 44 397 Td (checkout \(30% advance / 50% pre-wedding / 20% final\).) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 382 Td (Celebration: Bookings transition to CONFIRMED strictly upon authoritative provider) Tj ET
+BT /F1 9.5 Tf 44 369 Td (webhook capture. Couples design invitations across 66 unique templates \(including 12) Tj ET
+BT /F1 9.5 Tf 44 356 Td (Premium collections\), export HD PNGs, track RSVPs, assign seating tables, and verify) Tj ET
+BT /F1 9.5 Tf 44 343 Td (guests via QR check-in codes.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 10 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+10 0 obj
+<< /Length 4143 >>
+stream
+0.984 0.973 0.953 rg
+0 0 612 792 re f
+0.290 0.145 0.271 rg
+0 714 612 78 re f
+0.788 0.663 0.384 rg
+0 711 612 3 re f
+1 1 1 rg
+BT /F2 17 Tf 36 761 Td (ETERNALLY YOURS) Tj ET
+BT /F1 7.5 Tf 36 749 Td (PLAN MY EVENTS) Tj ET
+BT /F2 11 Tf 36 728 Td (Vendor Journey & Split Settlements) Tj ET
+BT /F1 9 Tf 400 756 Td (KYC to Bank Settlement) Tj ET
+BT /F1 9 Tf 520 728 Td (Page 3 of 5) Tj ET
+0.918 0.882 0.847 rg
+36 42 540 1 re f
+0.431 0.373 0.424 rg
+BT /F1 8 Tf 36 26 Td (Eternally Yours  |  Kerala-First Wedding Marketplace  |  Option B Integrated Payment Architecture) Tj ET
+0.953 0.925 0.886 rg
+36 678 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 684 Td (1. Vendor Activation & Compliance Gate) Tj ET
+0.960 0.935 0.945 rg
+36.0 616 129.0 44 re f
+0.788 0.663 0.384 RG 0.8 w
+36.0 616 129.0 44 re S
+0.290 0.145 0.271 rg
+BT /F2 8.4 Tf 41.0 644 Td (Register & Subscribe) Tj ET
+BT /F2 8.4 Tf 41.0 632 Td (Plan Approval) Tj ET
+BT /F2 9 Tf 166.0 635 Td (->) Tj ET
+0.960 0.935 0.945 rg
+173.0 616 129.0 44 re f
+0.788 0.663 0.384 RG 0.8 w
+173.0 616 129.0 44 re S
+0.290 0.145 0.271 rg
+BT /F2 8.4 Tf 178.0 644 Td (Verify KYC & GSTIN) Tj ET
+BT /F2 8.4 Tf 178.0 632 Td (Admin Review) Tj ET
+BT /F2 9 Tf 303.0 635 Td (->) Tj ET
+0.960 0.935 0.945 rg
+310.0 616 129.0 44 re f
+0.788 0.663 0.384 RG 0.8 w
+310.0 616 129.0 44 re S
+0.290 0.145 0.271 rg
+BT /F2 8.4 Tf 315.0 644 Td (Provider Onboarding) Tj ET
+BT /F2 8.4 Tf 315.0 632 Td (Razorpay / Cashfree) Tj ET
+BT /F2 9 Tf 440.0 635 Td (->) Tj ET
+0.960 0.935 0.945 rg
+447.0 616 129.0 44 re f
+0.788 0.663 0.384 RG 0.8 w
+447.0 616 129.0 44 re S
+0.290 0.145 0.271 rg
+BT /F2 8.4 Tf 452.0 644 Td (APPROVED State) Tj ET
+BT /F2 8.4 Tf 452.0 632 Td (Split Checkout Live) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 602 Td (Onboarding Rule: Only vendors with PaymentProviderAccount onboarding_status == APPROVED) Tj ET
+BT /F1 9.5 Tf 44 589 Td (can receive online marketplace checkout payments. PENDING_REVIEW, ACTION_REQUIRED,) Tj ET
+BT /F1 9.5 Tf 44 576 Td (RESTRICTED, and REJECTED accounts are strictly blocked at checkout.) Tj ET
+0.953 0.925 0.886 rg
+36 551 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 557 Td (2. Lead-to-Booking Workflow) Tj ET
+0.290 0.145 0.271 rg
+36 528 540 18 re f
+1 1 1 rg
+BT /F2 8.5 Tf 42 534 Td (Stage) Tj ET
+BT /F2 8.5 Tf 177 534 Td (Trigger / Owner) Tj ET
+BT /F2 8.5 Tf 317 534 Td (System Action & State) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 511 m 576 511 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 517 Td (PENDING \(Sent\)) Tj ET
+BT /F1 8.5 Tf 177 517 Td (Couple submits enquiry) Tj ET
+BT /F1 8.5 Tf 317 517 Td (Availability validated; vendor alerted) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 494 m 576 494 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 500 Td (RESPONDED) Tj ET
+BT /F1 8.5 Tf 177 500 Td (Vendor replies in chat) Tj ET
+BT /F1 8.5 Tf 317 500 Td (Room enq_<id> message history logged) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 477 m 576 477 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 483 Td (QUOTE \(Quoted\)) Tj ET
+BT /F1 8.5 Tf 177 483 Td (Vendor prices package) Tj ET
+BT /F1 8.5 Tf 317 483 Td (Quotation PDF & 3 milestones generated) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 460 m 576 460 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 466 Td (CONFIRMED) Tj ET
+BT /F1 8.5 Tf 177 466 Td (Signed webhook capture) Tj ET
+BT /F1 8.5 Tf 317 466 Td (Ledger posted, transfer initiated, locked) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 443 m 576 443 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 449 Td (COMPLETED / CANCEL) Tj ET
+BT /F1 8.5 Tf 177 449 Td (Event done / cancelled) Tj ET
+BT /F1 8.5 Tf 317 449 Td (Policy refund & commission reversed) Tj ET
+0.953 0.925 0.886 rg
+36 421 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 427 Td (3. Vendor Settlement Lifecycle \(/vendor/payouts\)) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 403 Td (Visibility: Vendor Earnings UI cleanly separates customer payments from provider bank) Tj ET
+BT /F1 9.5 Tf 44 390 Td (settlements across NOT_ELIGIBLE -> PENDING -> TRANSFER_INITIATED -> TRANSFER_PROCESSED) Tj ET
+BT /F1 9.5 Tf 44 377 Td (-> SETTLED \(plus FAILED, REVERSED, ON_HOLD\), showing gross, 4% commission, fees, and 96%) Tj ET
+BT /F1 9.5 Tf 44 364 Td (vendor share.) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 12 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+12 0 obj
+<< /Length 3339 >>
+stream
+0.984 0.973 0.953 rg
+0 0 612 792 re f
+0.290 0.145 0.271 rg
+0 714 612 78 re f
+0.788 0.663 0.384 rg
+0 711 612 3 re f
+1 1 1 rg
+BT /F2 17 Tf 36 761 Td (ETERNALLY YOURS) Tj ET
+BT /F1 7.5 Tf 36 749 Td (PLAN MY EVENTS) Tj ET
+BT /F2 11 Tf 36 728 Td (Option B Payment, Ledger & Reconciliation) Tj ET
+BT /F1 9 Tf 400 756 Td (Financial Core \(/api/v1\)) Tj ET
+BT /F1 9 Tf 520 728 Td (Page 4 of 5) Tj ET
+0.918 0.882 0.847 rg
+36 42 540 1 re f
+0.431 0.373 0.424 rg
+BT /F1 8 Tf 36 26 Td (Eternally Yours  |  Kerala-First Wedding Marketplace  |  Option B Integrated Payment Architecture) Tj ET
+0.953 0.925 0.886 rg
+36 678 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 684 Td (1. Integer-Paise Split & Double-Entry Accounting) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 660 Td (Precision: All amounts compute in integer paise \(Rs 30,000 -> 3000000 paise\) using) Tj ET
+BT /F1 9.5 Tf 44 647 Td (snapshotted CommissionRule bps \(default 400 bps = 4%\). Zero floating-point currency math) Tj ET
+BT /F1 9.5 Tf 44 634 Td (is used in splits or refunds.) Tj ET
+0.290 0.145 0.271 rg
+36 614 540 18 re f
+1 1 1 rg
+BT /F2 8.5 Tf 42 620 Td (Financial Event) Tj ET
+BT /F2 8.5 Tf 222 620 Td (Debit Account \(Paise\)) Tj ET
+BT /F2 8.5 Tf 402 620 Td (Credit Account \(Paise\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 597 m 576 597 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 603 Td (Rs 30,000 Deposit Capture) Tj ET
+BT /F1 8.5 Tf 222 603 Td (Vendor Payable \(2,880,000\)) Tj ET
+BT /F1 8.5 Tf 402 603 Td (Payment Clearing \(3,000,000\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 580 m 576 580 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 586 Td (  \(4% Commission Portion\)) Tj ET
+BT /F1 8.5 Tf 222 586 Td (Platform Comm. \(120,000\)) Tj ET
+BT /F1 8.5 Tf 402 586 Td (  \(Balanced per Transaction\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 563 m 576 563 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 569 Td (Rs 10,000 Refund \(Pre-Settle\)) Tj ET
+BT /F1 8.5 Tf 222 569 Td (Vendor Payable \(960,000\)) Tj ET
+BT /F1 8.5 Tf 402 569 Td (Refund Payable \(1,000,000\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 546 m 576 546 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 552 Td (  \(Post-Settle Recovery\)) Tj ET
+BT /F1 8.5 Tf 222 552 Td (Vendor Receivable \(960,000\)) Tj ET
+BT /F1 8.5 Tf 402 552 Td (  + Comm Reversal \(40,000\)) Tj ET
+0.953 0.925 0.886 rg
+36 524 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 530 Td (2. Webhook Security, Refunds & Reconciliation) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 506 Td (Webhooks: Raw request body verified via HMAC-SHA256 signature. Tampered signatures fail) Tj ET
+BT /F1 9.5 Tf 44 493 Td (401; duplicate provider_event_id payloads return IGNORED_DUPLICATE; amount mismatches) Tj ET
+BT /F1 9.5 Tf 44 480 Td (fail 400.) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 465 Td (Refunds: Cancellation tiers \(>90d 90%, 31-90d 70%, 8-30d 40%, <=7d vendor terms\).) Tj ET
+BT /F1 9.5 Tf 44 452 Td (Approved refunds cap at captured minus prior refunded amount. If vendor already SETTLED,) Tj ET
+BT /F1 9.5 Tf 44 439 Td (difference posts to Vendor Recovery Receivable.) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 424 Td (Reconciliation: Daily Reconciliation checks every succeeded transaction against) Tj ET
+BT /F1 9.5 Tf 44 411 Td (VendorTransfer existence, onboarding eligibility, and global LedgerEntry debit == credit) Tj ET
+BT /F1 9.5 Tf 44 398 Td (balance.) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 14 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+14 0 obj
+<< /Length 3538 >>
+stream
+0.984 0.973 0.953 rg
+0 0 612 792 re f
+0.290 0.145 0.271 rg
+0 714 612 78 re f
+0.788 0.663 0.384 rg
+0 711 612 3 re f
+1 1 1 rg
+BT /F2 17 Tf 36 761 Td (ETERNALLY YOURS) Tj ET
+BT /F1 7.5 Tf 36 749 Td (PLAN MY EVENTS) Tj ET
+BT /F2 11 Tf 36 728 Td (Collaboration, AI & System Operations) Tj ET
+BT /F1 9 Tf 400 756 Td (Connected Governance) Tj ET
+BT /F1 9 Tf 520 728 Td (Page 5 of 5) Tj ET
+0.918 0.882 0.847 rg
+36 42 540 1 re f
+0.431 0.373 0.424 rg
+BT /F1 8 Tf 36 26 Td (Eternally Yours  |  Kerala-First Wedding Marketplace  |  Option B Integrated Payment Architecture) Tj ET
+0.953 0.925 0.886 rg
+36 678 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 684 Td (1. Family Collaboration & Workspace Access Matrix) Tj ET
+0.290 0.145 0.271 rg
+36 655 540 18 re f
+1 1 1 rg
+BT /F2 8.5 Tf 42 661 Td (Workspace Role) Tj ET
+BT /F2 8.5 Tf 182 661 Td (Read Workspace) Tj ET
+BT /F2 8.5 Tf 312 661 Td (Edit Tasks/Events) Tj ET
+BT /F2 8.5 Tf 447 661 Td (Invite / Admin Settings) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 638 m 576 638 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 644 Td (OWNER / CO_PLANNER) Tj ET
+BT /F1 8.5 Tf 182 644 Td (Full Access) Tj ET
+BT /F1 8.5 Tf 312 644 Td (Full Edit) Tj ET
+BT /F1 8.5 Tf 447 644 Td (Yes \(Invite, Roles, Remove\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 621 m 576 621 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 627 Td (PLANNER / FAMILY) Tj ET
+BT /F1 8.5 Tf 182 627 Td (Full Access) Tj ET
+BT /F1 8.5 Tf 312 627 Td (Full Edit) Tj ET
+BT /F1 8.5 Tf 447 627 Td (No \(Comment & Edit Only\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 604 m 576 604 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 610 Td (VIEWER) Tj ET
+BT /F1 8.5 Tf 182 610 Td (Read Only) Tj ET
+BT /F1 8.5 Tf 312 610 Td (Blocked \(HTTP 403\)) Tj ET
+BT /F1 8.5 Tf 447 610 Td (Blocked \(HTTP 403\)) Tj ET
+0.918 0.882 0.847 RG 0.5 w
+36 587 m 576 587 l S
+0.165 0.118 0.161 rg
+BT /F1 8.5 Tf 42 593 Td (Outsider User) Tj ET
+BT /F1 8.5 Tf 182 593 Td (Isolated \(0 rows\)) Tj ET
+BT /F1 8.5 Tf 312 593 Td (Blocked) Tj ET
+BT /F1 8.5 Tf 447 593 Td (Blocked) Tj ET
+0.953 0.925 0.886 rg
+36 565 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 571 Td (2. End-to-End Connected Module Integration) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 547 Td (Bookings Link: Bookings -> feed Budget committed totals, Planning Overview KPIs,) Tj ET
+BT /F1 9.5 Tf 44 534 Td (Ceremonies vendor assignments, Vendor Settlements, and Documents Vault Quotation PDFs.) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 519 Td (Ceremony Sync: Ceremonies -> auto-sync dates into Timeline Calendar/Chronological/List) Tj ET
+BT /F1 9.5 Tf 44 506 Td (views and scope Checklist tasks.) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 491 Td (Guests Loop: Invitations & Guests -> 66 Wedding Card designs generate live RSVP records,) Tj ET
+BT /F1 9.5 Tf 44 478 Td (dietary reports, QR pass check-ins, and Seating Table auto-assignments.) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 463 Td (AI Assistant: AI Planning Agent -> parses user intent/budget to recommend marketplace) Tj ET
+BT /F1 9.5 Tf 44 450 Td (vendors, seed timelines, generate checklists, and coordinate end-to-end tasks.) Tj ET
+0.953 0.925 0.886 rg
+36 425 540 20 re f
+0.290 0.145 0.271 rg
+BT /F2 11 Tf 44 431 Td (3. Operational Verification & Launch Checklist) Tj ET
+0.165 0.118 0.161 rg
+BT /F2 9.5 Tf 44 407 Td (Verification: Verified with Django manage.py check \(0 issues\), 17 automated integration) Tj ET
+BT /F1 9.5 Tf 44 394 Td (tests across users, events, interactions, planning & payments, and Angular 21 production) Tj ET
+BT /F1 9.5 Tf 44 381 Td (build.) Tj ET
+endstream
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000141 00000 n 
+0000000211 00000 n 
+0000000286 00000 n 
+0000000422 00000 n 
+0000005237 00000 n 
+0000005373 00000 n 
+0000009428 00000 n 
+0000009565 00000 n 
+0000013761 00000 n 
+0000013899 00000 n 
+0000017291 00000 n 
+0000017429 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+21020
+%%EOF

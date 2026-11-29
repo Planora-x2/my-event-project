@@ -1,68 +1,118 @@
-<div class="ai-layout">
-  <div class="sidebar">
-    <div class="sidebar-header">
-      <h2>AI Assistant</h2>
-      <p>Powered by Eternally Yours</p>
+<div class="chips" style="margin-bottom: 6px;">
+  <h1>Autonomous AI Agent</h1>
+  <span class="gap"></span>
+  <span class="tag ok" *ngIf="config">
+    Engine: {{ config.active_provider | uppercase }} · {{ config.available_tools?.length || 0 }} tools
+  </span>
+  <button type="button" class="btn ghost sm" (click)="showSettings = !showSettings">
+    {{ showSettings ? 'Hide model & tools' : 'Model & tools' }}
+  </button>
+  <button type="button" class="btn ghost sm" (click)="resetSession()">New chat</button>
+</div>
+<p class="sub">
+  Executes end-to-end planning, vendor discovery, enquiries, bookings, budgets, cards, seating, and workspace operations.
+</p>
+
+<!-- Model & Tool Registry Panel -->
+<div class="card" style="margin-bottom: 14px;" *ngIf="showSettings && config">
+  <div class="split">
+    <div>
+      <h3>Active AI Model Setup</h3>
+      <p class="sub" style="margin: 4px 0 10px;">
+        Gemini Key: <b>{{ config.has_gemini_key ? 'Configured' : 'Not set in .env' }}</b> ·
+        OpenAI Key: <b>{{ config.has_openai_key ? 'Configured' : 'Not set in .env' }}</b>
+      </p>
+
+      <ng-container *ngIf="currentUser?.role === 'ADMIN'; else readOnlyInfo">
+        <label>Provider</label>
+        <select [(ngModel)]="cfgProvider">
+          <option value="auto">Auto (Gemini → OpenAI → Built-in Local)</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI / Compatible</option>
+          <option value="local">Built-in Local Agent</option>
+        </select>
+
+        <div class="two">
+          <div><label>Gemini Model</label><input type="text" [(ngModel)]="cfgGeminiModel" /></div>
+          <div><label>OpenAI Model</label><input type="text" [(ngModel)]="cfgOpenaiModel" /></div>
+        </div>
+
+        <label>OpenAI Base URL</label>
+        <input type="text" [(ngModel)]="cfgOpenaiBase" />
+
+        <label>System Instructions</label>
+        <textarea rows="2" [(ngModel)]="cfgSystemPrompt"></textarea>
+
+        <p style="margin-top: 10px;">
+          <button type="button" class="btn sm" (click)="saveConfig()">Save AI settings</button>
+        </p>
+      </ng-container>
+
+      <ng-template #readOnlyInfo>
+        <p class="sub" style="margin: 0;">
+          Set <code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code> in <code>backend/.env</code> to enable cloud LLM function calling, or use the built-in autonomous agent immediately.
+        </p>
+      </ng-template>
     </div>
-    
-    <div class="suggested-topics">
-      <h3>Ask me about...</h3>
-      <ul>
-        <li (click)="newMessage = 'Can you suggest some floral decoration themes?'; sendMessage()">Floral Themes</li>
-        <li (click)="newMessage = 'What is a typical 6-month wedding timeline?'; sendMessage()">Event Timeline</li>
-        <li (click)="newMessage = 'How much should I budget for a photographer?'; sendMessage()">Vendor Budgets</li>
-        <li (click)="newMessage = 'Give me ideas for a rustic outdoor reception.'; sendMessage()">Rustic Concepts</li>
-      </ul>
+
+    <div>
+      <h3>Tools Enabled for {{ config.role }}</h3>
+      <div style="max-height: 220px; overflow-y: auto; margin-top: 8px; font-size: 12px;">
+        <div *ngFor="let t of config.available_tools" style="padding: 6px 0; border-bottom: 1px solid var(--border);">
+          <code>{{ t.name }}</code> — <span style="color: var(--text-muted);">{{ t.description }}</span>
+        </div>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="chat-container">
-    <div class="chat-history" #scrollContainer>
-      <div *ngFor="let msg of messages" class="message-wrapper" [class.user-wrapper]="msg.isUser">
-        
-        <!-- AI Avatar -->
-        <div class="avatar ai-avatar" *ngIf="!msg.isUser">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-          </svg>
-        </div>
+<!-- Quick Prompts -->
+<div class="chips">
+  <button type="button" class="chip" *ngFor="let p of quickPrompts" (click)="ask(p)">{{ p }}</button>
+</div>
 
-        <div class="message" [class.user-message]="msg.isUser" [class.ai-message]="!msg.isUser">
-          <p>{{ msg.text }}</p>
-          <span class="time">{{ msg.time | date:'shortTime' }}</span>
-        </div>
-
-        <!-- User Avatar -->
-        <div class="avatar user-avatar" *ngIf="msg.isUser">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </div>
-
-      </div>
-
-      <div class="processing-indicator" *ngIf="isProcessing">
-        <div class="dot"></div>
-        <div class="dot"></div>
-        <div class="dot"></div>
-      </div>
+<!-- Chat Transcript -->
+<div class="card">
+  <div class="msgs">
+    <div *ngIf="messages.length === 0" class="empty">
+      Ask me to plan your entire wedding, set a budget, create checklists &amp; cards, or run vendor/admin tasks.
     </div>
 
-    <div class="chat-input-area">
-      <input 
-        type="text" 
-        [(ngModel)]="newMessage" 
-        (keyup.enter)="sendMessage()" 
-        placeholder="Type your message here..."
-        [disabled]="isProcessing"
-      >
-      <button (click)="sendMessage()" [disabled]="isProcessing || !newMessage.trim()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-        </svg>
-      </button>
-    </div>
+    <ng-container *ngFor="let m of messages">
+      <div class="b" [class.me]="m.me">
+        <div style="white-space: pre-line;">{{ m.text }}</div>
+
+        <!-- Executed Tool Actions -->
+        <div *ngIf="m.actions?.length" style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
+          <div *ngFor="let a of m.actions" style="padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-main); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <span><b style="color: var(--ok);">✓</b> {{ a.summary }}</span>
+            <a [routerLink]="a.route || '/'" class="btn ghost sm">Open</a>
+          </div>
+        </div>
+
+        <!-- Recommended Vendor Cards -->
+        <div *ngIf="m.vendors?.length" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+          <div *ngFor="let v of m.vendors" style="padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-main);">
+            <b>{{ v.title }}</b> · <small>{{ v.category }}</small>
+            <div class="acts" style="margin-top: 4px;">
+              <a [routerLink]="['/event', v.id]" class="btn sm">View</a>
+              <a *ngIf="v.mapUrl" [href]="v.mapUrl" target="_blank" rel="noopener" class="btn ghost sm">Map</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <div style="display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border);">
+    <input
+      type="text"
+      [(ngModel)]="query"
+      (keyup.enter)="ask(query)"
+      placeholder="e.g., Plan my entire wedding for 2027-02-14 with a $15000 budget..."
+      style="flex: 1;" />
+    <button type="button" class="btn" [disabled]="loading" (click)="ask(query)">
+      {{ loading ? 'Running...' : 'Run AI' }}
+    </button>
   </div>
 </div>

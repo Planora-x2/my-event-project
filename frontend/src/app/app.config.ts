@@ -6,6 +6,8 @@ import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { Chart } from 'chart.js';
 import { authInterceptor } from './services/auth/auth-interceptor';
 
+Chart.defaults.font.family = "'Montserrat', system-ui, sans-serif";
+
 Chart.register({
   id: 'centerTextPlugin',
   beforeDraw: function(chart: any) {
@@ -17,7 +19,7 @@ Chart.register({
 
     ctx.restore();
     const fontSize = (height / 8).toFixed(2);
-    ctx.font = `bold ${fontSize}px 'Playfair Display', serif`;
+    ctx.font = `600 ${fontSize}px 'Cormorant Garamond', Georgia, serif`;
     ctx.textBaseline = "middle";
     
     // Try to get primary color from CSS variables, fallback to a theme color

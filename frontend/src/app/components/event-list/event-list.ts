@@ -1,161 +1,182 @@
-import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { EventService } from '../../services/event/event';
-import { ToastService } from '../../services/toast/toast';
+import { AuthService } from '../../services/auth/auth';
 import { SavedVendorService } from '../../services/saved-vendor/saved-vendor';
+import { ToastService } from '../../services/toast/toast';
 import { API_BASE } from '../../constants';
+import { WorldLocationPickerComponent } from '../shared/world-location-picker/world-location-picker.component';
+import { GeoPlace } from '../../services/location/location.service';
 
 @Component({
   selector: 'app-event-list',
-  imports: [RouterModule, CommonModule, FormsModule],
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, WorldLocationPickerComponent],
   templateUrl: './event-list.html',
   styleUrl: './event-list.css'
 })
 export class EventListComponent implements OnInit {
   events: any[] = [];
   displayedEvents: any[] = [];
-  allEvents: any[] = [];
-  locationQuery: string = '';
-  categoryQuery: string = 'ALL';
-  ratingQuery: number = 0;
-  loading: boolean = true;
-  page: number = 1;
-  pageSize: number = 12;
+  cities: string[] = [];
+  selectedCity = 'All';
+  selectedPlaceLabel = '';
+  searchQuery = '';
+  maxBudget: number | null = null;
+  categoryQuery = 'All';
+  ratingQuery = 0;
+  radiusKm: number | null = null;
+  userLat: number | undefined;
+  userLng: number | undefined;
+  compareIds: number[] = [];
+  loading = true;
+  private searchTimer: any;
+
+  categories = [
+    { key: 'All', label: 'All' },
+    { key: 'PHOTOGRAPHY', label: 'Photography' },
+    { key: 'BEAUTY', label: 'Beauty' },
+    { key: 'WEDDING', label: 'Planners' },
+    { key: 'RECEPTION', label: 'Venues' },
+    { key: 'CATERING', label: 'Catering' },
+    { key: 'DECORATION', label: 'Decoration' },
+    { key: 'MUSIC', label: 'Music' }
+  ];
 
   constructor(
     private eventService: EventService,
-    private cdr: ChangeDetectorRef,
-    private toastService: ToastService,
-    private savedVendorService: SavedVendorService
+    public authService: AuthService,
+    public savedVendorService: SavedVendorService,
+    private toast: ToastService
   ) {}
 
-  ngOnInit(): void {
-    this.fetchEvents();
+  ngOnInit() {
+    this.loadEvents();
   }
 
-  fetchEvents(): void {
+  loadEvents() {
     this.loading = true;
-    this.eventService.getEvents(this.locationQuery, undefined, this.categoryQuery).subscribe({
+    this.eventService.getEvents(
+      undefined,
+      undefined,
+      undefined,
+      this.userLat,
+      this.userLng,
+      this.radiusKm || undefined,
+      undefined,
+      this.searchQuery.trim() || undefined
+    ).subscribe({
       next: (data) => {
-        this.allEvents = data;
+        this.events = data;
+        const citySet = new Set<string>();
+        for (const e of data) {
+          const addr = e.venue_details?.address || e.venue_details?.district || '';
+          if (addr) citySet.add(addr);
+        }
+        this.cities = Array.from(citySet);
         this.applyFilters();
         this.loading = false;
-        this.cdr.detectChanges();
       },
-      error: (err) => {
-        console.error('Failed to fetch events', err);
+      error: () => {
         this.loading = false;
-        this.cdr.detectChanges();
       }
     });
   }
 
-  onFilter(): void {
-    this.fetchEvents();
+  onSearchInput() {
+    this.applyFilters();
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.loadEvents(), 280);
   }
 
-  applyFilters(): void {
-    if (this.ratingQuery > 0) {
-      this.events = this.allEvents.filter(e => e.average_rating >= this.ratingQuery);
-    } else {
-      this.events = [...this.allEvents];
-    }
-    this.page = 1;
-    this.displayedEvents = this.events.slice(0, this.pageSize);
+  clearSearch() {
+    this.searchQuery = '';
+    this.loadEvents();
   }
 
-  @HostListener('window:scroll', [])
-  onScroll(): void {
-    if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 200) {
-      if (this.displayedEvents.length < this.events.length) {
-        this.page++;
-        this.displayedEvents = this.events.slice(0, this.page * this.pageSize);
+  onWorldLocationSelected(place: GeoPlace) {
+    this.userLat = place.lat;
+    this.userLng = place.lng;
+    this.selectedPlaceLabel = place.label;
+    this.selectedCity = 'All';
+    if (!this.radiusKm) this.radiusKm = 100;
+    this.toast.show(`Searching vendors near ${place.label}`);
+    this.loadEvents();
+  }
+
+  clearDistance() {
+    this.userLat = undefined;
+    this.userLng = undefined;
+    this.selectedPlaceLabel = '';
+    this.radiusKm = null;
+    this.loadEvents();
+  }
+
+  applyFilters() {
+    const rateFactor = this.authService.getCurrency() === '₹' ? 83 : 1;
+    const q = this.searchQuery.trim().toLowerCase();
+    this.displayedEvents = this.events.filter(ev => {
+      if (this.categoryQuery !== 'All' && ev.category !== this.categoryQuery) return false;
+      if (this.ratingQuery > 0 && (ev.average_rating || 0) < this.ratingQuery) return false;
+      if (this.selectedCity !== 'All') {
+        const addr = ev.venue_details?.address || ev.venue_details?.district || '';
+        if (addr !== this.selectedCity) return false;
       }
-    }
+      if (this.maxBudget && Number(ev.price) > 0) {
+        if (Number(ev.price) > this.maxBudget / rateFactor) return false;
+      }
+      if (q) {
+        const haystack = [
+          ev.title,
+          ev.description,
+          ev.category,
+          ev.venue_details?.name,
+          ev.venue_details?.address,
+          ev.venue_details?.country,
+          ev.venue_details?.state,
+          ev.venue_details?.district,
+          ev.client_details?.username,
+          ev.client_details?.first_name,
+          ev.is_verified ? 'verified' : '',
+          String(ev.price || '')
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
   }
 
-  filterByRating(rating: number): void {
-    this.ratingQuery = rating;
+  setCategory(cat: string) {
+    this.categoryQuery = cat;
     this.applyFilters();
   }
 
-  filterByTag(tag: string): void {
-    this.locationQuery = tag;
-    this.fetchEvents();
+  setRating(rate: number) {
+    this.ratingQuery = rate;
+    this.applyFilters();
   }
 
-  filterByCategory(category: string): void {
-    this.categoryQuery = category;
-    this.fetchEvents();
-  }
-
-  toggleLike(event: any, e: Event): void {
-    e.stopPropagation();
-    e.preventDefault();
-    this.savedVendorService.toggleLike(event.id);
-  }
-
-  toggleSave(event: any, e: Event): void {
-    e.stopPropagation();
-    e.preventDefault();
-    this.savedVendorService.toggleSave(event.id);
-  }
-
-  isLiked(eventId: number): boolean {
-    return this.savedVendorService.isLiked(eventId);
-  }
-
-  isSaved(eventId: number): boolean {
-    return this.savedVendorService.isSaved(eventId);
-  }
-
-  scrollToEvents(): void {
-    const el = document.getElementById('events-section');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  getEventImageUrl(url: string | null): string {
-    if (!url) return 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop';
-    if (url.startsWith('http')) return url;
-    return `${API_BASE}${url}`;
-  }
-
-  getCategoryLabel(category: string): string {
-    const labels: Record<string, string> = {
-      'WEDDING': 'Wedding Ceremony',
-      'RECEPTION': 'Reception',
-      'ENGAGEMENT': 'Engagement',
-      'REHEARSAL': 'Rehearsal Dinner',
-      'BRIDAL': 'Bridal Shower',
-      'PHOTOGRAPHY': 'Photography',
-      'CATERING': 'Catering',
-      'DECORATION': 'Decoration',
-      'MUSIC': 'Music & Entertainment',
-      'OTHER': 'Celebration',
-    };
-    return labels[category] || 'Wedding';
-  }
-
-  share(eventToShare: any, platform: string, clickEvent: Event): void {
-    clickEvent.stopPropagation();
-    clickEvent.preventDefault();
-    
-    // Construct the URL to the detail page
-    const url = window.location.origin + '/event/' + eventToShare.id;
-    const text = `Check out this service on Eternally Yours: ${eventToShare.title || ''}`;
-    
-    if (platform === 'whatsapp') {
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
-    } else if (platform === 'facebook') {
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
-    } else if (platform === 'copy') {
-      navigator.clipboard.writeText(url).then(() => {
-        this.toastService.show('Link copied to clipboard!', 'info');
-      }).catch(err => {
-        console.error('Failed to copy text: ', err);
-      });
+  toggleCompare(event: any) {
+    if (this.compareIds.includes(event.id)) {
+      this.compareIds = this.compareIds.filter(id => id !== event.id);
+    } else if (this.compareIds.length >= 3) {
+      this.toast.show('Compare up to 3 vendors', 'warning');
+    } else {
+      this.compareIds = [...this.compareIds, event.id];
     }
+  }
+
+  get compareList(): any[] {
+    return this.events.filter(e => this.compareIds.includes(e.id));
+  }
+
+  getImageUrl(url: string | null): string {
+    if (!url) return '';
+    return url.startsWith('http') ? url : `${API_BASE}${url}`;
   }
 }

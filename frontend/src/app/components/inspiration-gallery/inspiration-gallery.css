@@ -2,7 +2,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 3rem 2rem;
-  font-family: var(--font-family, 'Inter', sans-serif);
+  font-family: var(--font-body);
 }
 
 .gallery-header {
@@ -14,7 +14,7 @@
   font-size: 2.8rem;
   color: var(--primary-color, #2c3e50);
   margin-bottom: 1rem;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
 }
 
 .gallery-header p {

@@ -1,109 +1,84 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { WeddingCardService } from '../../services/wedding-card/wedding-card.service';
-import { WeddingCard } from '../../models/wedding-card.model';
-import { ToastService } from '../../services/toast/toast';
-import { AuthService } from '../../services/auth/auth';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import * as L from 'leaflet';
+import { WeddingCardService } from '../../services/wedding-card/wedding-card.service';
+import { ToastService } from '../../services/toast/toast';
+import { WeddingCard } from '../../models/wedding-card.model';
+import { WeddingCardPreviewComponent } from '../shared/wedding-card-preview/wedding-card-preview.component';
 
 @Component({
   selector: 'app-wedding-card-view',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule, WeddingCardPreviewComponent],
   templateUrl: './wedding-card-view.component.html',
-  styleUrls: ['./wedding-card-view.component.css']
+  styleUrl: './wedding-card-view.component.css'
 })
-export class WeddingCardViewComponent implements OnInit {
+export class WeddingCardViewComponent implements OnInit, OnDestroy {
+  private map: L.Map | null = null;
   card: WeddingCard | null = null;
   loading = true;
-  error = false;
-  mapUrl: SafeResourceUrl | null = null;
-  isOwner = false;
-  
-  rsvpData = {
-    guest_name: '',
-    guest_email: '',
-    is_attending: true,
-    dietary_restrictions: ''
-  };
-  rsvpSubmitted = false;
+  guestName = '';
+  attending = '1';
+  guestCount = 1;
+  dietary = '';
+  submittedCode = '';
 
   constructor(
     private route: ActivatedRoute,
-    private weddingCardService: WeddingCardService,
-    private sanitizer: DomSanitizer,
-    private cdr: ChangeDetectorRef,
-    private toastService: ToastService,
-    private authService: AuthService
+    private cardService: WeddingCardService,
+    private toast: ToastService
   ) {}
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
-      this.weddingCardService.getCardById(id).subscribe({
-        next: (res) => {
-          this.card = res;
+      this.cardService.getCardById(id).subscribe({
+        next: (c) => {
+          this.card = c;
           this.loading = false;
-          
-          // Generate map URL if venue details are available
-          if (this.card.is_custom_venue) {
-            if (this.card.custom_venue_lat && this.card.custom_venue_lng) {
-              const url = `https://maps.google.com/maps?q=${this.card.custom_venue_lat},${this.card.custom_venue_lng}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
-              this.mapUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
-            } else if (this.card.custom_venue_address) {
-              const address = this.card.custom_venue_address;
-              const url = `https://maps.google.com/maps?q=${encodeURIComponent(address)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
-              this.mapUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
-            }
-          } else if (this.card.venue_details && this.card.venue_details.address) {
-            const address = `${this.card.venue_details.name}, ${this.card.venue_details.address}, ${this.card.venue_details.state}`;
-            const url = `https://maps.google.com/maps?q=${encodeURIComponent(address)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
-            this.mapUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
-          }
-          
-          // Check ownership
-          const currentUser = this.authService.getCurrentUser();
-          if (currentUser && currentUser.id === this.card.user) {
-            this.isOwner = true;
-          }
-          
-          // Force UI update to fix the rendering bug
-          this.cdr.detectChanges();
+          setTimeout(() => this.initMap(), 50);
         },
-        error: (err) => {
-          console.error('Failed to load card', err);
-          this.error = true;
-          this.loading = false;
-          this.cdr.detectChanges();
-        }
+        error: () => { this.loading = false; }
       });
-    } else {
-      this.error = true;
-      this.loading = false;
     }
   }
 
-  submitRSVP() {
-    if (!this.rsvpData.guest_name || !this.rsvpData.guest_email) {
-      this.toastService.show('Please provide your name and email.', 'warning');
+  ngOnDestroy() {
+    this.map?.remove();
+  }
+
+  private initMap() {
+    const el = document.getElementById('card-leaflet-map');
+    if (!el || !this.card) return;
+    this.map?.remove();
+    const lat = this.card.custom_venue_lat ?? 9.9312;
+    const lng = this.card.custom_venue_lng ?? 76.2673;
+    this.map = L.map(el).setView([lat, lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(this.map);
+    L.circleMarker([lat, lng], {
+      radius: 8, color: '#7B5C8E', fillColor: '#D4AF37', fillOpacity: 0.9, weight: 3
+    }).addTo(this.map).bindPopup(this.card.venue_details?.name || this.card.custom_venue_name || 'Wedding Venue');
+  }
+
+  submitRsvp() {
+    if (!this.card?.id || !this.guestName.trim()) {
+      this.toast.show('Add your name', 'warning');
       return;
     }
-    if (this.card && this.card.id) {
-      this.weddingCardService.submitRSVP(this.card.id, this.rsvpData).subscribe({
-        next: (res) => {
-          this.rsvpSubmitted = true;
-          this.toastService.show('RSVP submitted successfully!', 'info');
-          if (this.isOwner && this.card) {
-             if(!this.card.rsvps) this.card.rsvps = [];
-             this.card.rsvps.push(res);
-          }
-        },
-        error: (err) => {
-          this.toastService.show('Failed to submit RSVP. Try again later.', 'warning');
-        }
-      });
-    }
+    const isAttending = this.attending === '1';
+    this.cardService.submitRSVP(this.card.id, {
+      guest_name: this.guestName.trim(),
+      is_attending: isAttending,
+      guest_count: isAttending ? Math.max(1, Number(this.guestCount || 1)) : 0,
+      dietary_restrictions: this.dietary.trim()
+    }).subscribe((res) => {
+      this.submittedCode = res?.check_in_code || 'CONFIRMED';
+      this.toast.show('Thanks, your RSVP is in');
+      this.guestName = '';
+    });
   }
 }

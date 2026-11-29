@@ -1,12 +1,17 @@
 from django.db import models
+from django.utils import timezone
 from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from .models import Comment, ChatMessage, Notification, LikedEvent, SavedEvent
-from events.models import Event, Venue
+from .models import Comment, ChatMessage, Notification, LikedEvent, SavedEvent, AISession, AITurn, AIConfig
+from events.models import Event, Enquiry
 from .serializers import CommentSerializer, ChatMessageSerializer, NotificationSerializer
+from .ai_agent import run_ai_agent, get_ai_runtime_config, get_tools_for_role
+from .delivery import dispatch_channel_message
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
+
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
@@ -21,13 +26,30 @@ class CommentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         comment = serializer.save(user=self.request.user)
-        # Notify event organizer
         if comment.event.client != self.request.user:
             Notification.objects.create(
                 recipient=comment.event.client,
-                message=f"{self.request.user.username} commented on your event: {comment.event.title}",
+                message=f"{self.request.user.username} reviewed your service: {comment.event.title}",
                 link=f"/event/{comment.event.id}"
             )
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    def reply(self, request, pk=None):
+        comment = self.get_object()
+        if comment.event.client != request.user and request.user.role != 'ADMIN':
+            return Response({'error': 'Only the service vendor or admin can reply.'}, status=status.HTTP_403_FORBIDDEN)
+        reply_text = (request.data.get('vendor_reply') or '').strip()
+        if not reply_text:
+            return Response({'error': 'Reply text is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        comment.vendor_reply = reply_text
+        comment.save(update_fields=['vendor_reply'])
+        Notification.objects.create(
+            recipient=comment.user,
+            message=f"{comment.event.client.username} replied to your review on {comment.event.title}.",
+            link=f"/event/{comment.event.id}"
+        )
+        return Response(CommentSerializer(comment).data)
+
 
 class ChatMessageViewSet(viewsets.ModelViewSet):
     serializer_class = ChatMessageSerializer
@@ -41,54 +63,62 @@ class ChatMessageViewSet(viewsets.ModelViewSet):
         if user.role == 'ADMIN' and room and room.startswith('support_'):
             return queryset.filter(room_group_name=room)
 
+        if room and room.startswith('enq_'):
+            try:
+                enq_id = int(room.split('_')[1])
+                enq = Enquiry.objects.select_related('event').filter(id=enq_id).first()
+                if enq and (user == enq.user or user == enq.event.client or user.role == 'ADMIN'):
+                    return queryset.filter(room_group_name=room)
+            except Exception:
+                pass
+
         queryset = queryset.filter(
-            models.Q(sender=user) | models.Q(receiver=user)
+            models.Q(sender=user) | models.Q(receiver=user) | models.Q(room_group_name=f"support_{user.id}")
         )
         if room:
             queryset = queryset.filter(room_group_name=room)
-            
+
         return queryset
 
     def perform_create(self, serializer):
-        message = serializer.save(sender=self.request.user)
-        
-        # Determine notifications
+        channel = self.request.data.get('channel') or 'In-app'
+        message = serializer.save(sender=self.request.user, channel=channel, delivery_status='Sent')
+        recipient_user = message.receiver
+
         if message.room_group_name and message.room_group_name.startswith('support_'):
             if self.request.user.role == 'CLIENT':
-                # Notify admins
                 from django.contrib.auth import get_user_model
                 User = get_user_model()
                 admins = User.objects.filter(role='ADMIN')
                 for admin in admins:
-                    Notification.objects.create(
-                        recipient=admin,
-                        message=f"New support message from {self.request.user.username}.",
-                        link="/support"
-                    )
+                    Notification.objects.create(recipient=admin, message=f"New support message from {self.request.user.username}.", link="/messages")
+                recipient_user = admins.first()
             elif self.request.user.role == 'ADMIN':
-                # Try to extract client ID from room name: support_{client_id}
                 try:
                     client_id = int(message.room_group_name.split('_')[1])
                     from django.contrib.auth import get_user_model
-                    User = get_user_model()
-                    client = User.objects.get(id=client_id)
-                    Notification.objects.create(
-                        recipient=client,
-                        message=f"Admin replied to your support request.",
-                        link="/support"
-                    )
+                    recipient_user = get_user_model().objects.get(id=client_id)
+                    Notification.objects.create(recipient=recipient_user, message="Admin replied to your support request.", link="/messages")
                 except Exception:
                     pass
-        else:
-            # Normal chat notification
-            if message.receiver and message.receiver != self.request.user:
-                Notification.objects.create(
-                    recipient=message.receiver,
-                    message=f"New message from {self.request.user.username}.",
-                    link=f"/chat"
-                )
+        elif message.room_group_name and message.room_group_name.startswith('enq_'):
+            try:
+                enq_id = int(message.room_group_name.split('_')[1])
+                enq = Enquiry.objects.select_related('event', 'user').filter(id=enq_id).first()
+                if enq:
+                    recipient_user = enq.event.client if self.request.user == enq.user else enq.user
+                    if recipient_user and recipient_user != self.request.user:
+                        Notification.objects.create(recipient=recipient_user, message=f"New message from {self.request.user.username} on {enq.event.title}.", link="/messages")
+            except Exception:
+                pass
+        elif message.receiver and message.receiver != self.request.user:
+            Notification.objects.create(recipient=message.receiver, message=f"New message from {self.request.user.username}.", link="/messages")
 
-        # Broadcast to WebSocket room
+        if channel != 'In-app':
+            delivery = dispatch_channel_message(recipient_user, f"Message from {self.request.user.username}", message.message, channel)
+            message.delivery_status = delivery
+            message.save(update_fields=['delivery_status'])
+
         if message.room_group_name:
             channel_layer = get_channel_layer()
             async_to_sync(channel_layer.group_send)(
@@ -101,76 +131,96 @@ class ChatMessageViewSet(viewsets.ModelViewSet):
                 }
             )
 
+    @action(detail=False, methods=['post'])
+    def mark_read(self, request):
+        room = request.data.get('room')
+        if not room:
+            return Response({'error': 'room is required.'}, status=400)
+        updated = ChatMessage.objects.filter(room_group_name=room, is_read=False).exclude(sender=request.user).update(
+            is_read=True, read_at=timezone.now()
+        )
+        return Response({'marked_read': updated})
+
+
 class AIChatView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    def get(self, request):
+        if not request.user.is_authenticated:
+            return Response({'session_id': None, 'turns': []})
+        session = AISession.objects.filter(user=request.user).first()
+        if not session:
+            return Response({'session_id': None, 'turns': []})
+        turns = [
+            {
+                'id': t.id,
+                'role': t.role,
+                'message': t.message,
+                'actions_taken': t.actions_taken,
+                'vendors': t.vendors,
+                'provider': t.provider,
+                'created_at': t.created_at,
+            }
+            for t in session.turns.all()
+        ]
+        return Response({'session_id': session.id, 'turns': turns})
+
     def post(self, request):
-        from django.db.models import Q
-        message = request.data.get('message', '').lower()
-        
-        stop_words = {'the', 'a', 'an', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'about', 'show', 'me', 'find', 'looking', 'some', 'any', 'can', 'you', 'help', 'i', 'need', 'want', 'details', 'vendor', 'vendors', 'price', 'cost'}
-        
-        # Keep letters and numbers only for words
-        import re
-        words_raw = re.findall(r'\b\w+\b', message)
-        words = [w for w in words_raw if w not in stop_words and len(w) > 2]
-        
-        images = []
-        vendors = []
-        response = ""
-        
-        if not words or ('hello' in message or 'hi' in message.split()):
-            response = "Hello there! I'm your Eternally Yours AI Assistant. How can I help you find vendors or plan your perfect day?"
-            return Response({'response': response, 'images': images, 'vendors': vendors}, status=status.HTTP_200_OK)
+        message = (request.data.get('message') or '').strip()
+        if not message:
+            return Response({'error': 'message is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if 'book' in words or 'ticket' in words:
-            response = "To book a service, navigate to its detail page and click 'Book Tickets'. You'll need to be logged in!"
-            return Response({'response': response, 'images': images, 'vendors': vendors}, status=status.HTTP_200_OK)
-
-        # Dynamic Search
-        query = Q()
-        for word in words:
-            query |= Q(title__icontains=word) | Q(description__icontains=word) | Q(category__icontains=word)
-            query |= Q(venue__name__icontains=word) | Q(venue__address__icontains=word)
-            
-        # If no words matched for Q, fallback to all (shouldn't happen because of above check, but safe)
-        if query:
-            events = Event.objects.filter(query).distinct()
+        session_id = request.data.get('session_id')
+        session = None
+        if request.user.is_authenticated:
+            if session_id:
+                session = AISession.objects.filter(id=session_id, user=request.user).first()
+            if not session:
+                session = AISession.objects.filter(user=request.user).first() or AISession.objects.create(
+                    user=request.user, title=message[:60]
+                )
         else:
-            events = Event.objects.none()
-            
-        if not events.exists():
-            events = Event.objects.all().order_by('-created_at')
-            
-        if events.exists():
-            results = events[:3]
-            titles = ", ".join([e.title for e in results])
-            response = f"I found some great options that match your vibe: {titles}."
-            
-            for e in results:
-                vendor_data = {
-                    "id": e.id,
-                    "title": e.title,
-                    "category": e.get_category_display(),
-                    # Pricing removed as per requirement for AI to focus on inspiration
-                }
-                if e.image:
-                    img_url = request.build_absolute_uri(e.image.url)
-                    vendor_data["image"] = img_url
-                    images.append(img_url)
-                
-                if e.venue and e.venue.address:
-                    vendor_data["address"] = f"{e.venue.name}, {e.venue.address}"
-                    map_query = f"{e.venue.name} {e.venue.address}".replace(' ', '+')
-                    vendor_data["mapUrl"] = f"https://maps.google.com/?q={map_query}"
-                
-                vendors.append(vendor_data)
-                
-            response += " Let me know if you'd like to explore these styles further!"
-        else:
-            response = "I couldn't find any specific vendors matching your request. Try searching with different keywords like 'photography', 'beach', or 'catering'."
+            session = AISession.objects.create(user=None, title=message[:60])
 
-        return Response({'response': response, 'images': images, 'vendors': vendors}, status=status.HTTP_200_OK)
+        result = run_ai_agent(request, message, session)
+        return Response(result, status=status.HTTP_200_OK)
+
+    def delete(self, request):
+        if request.user.is_authenticated:
+            AISession.objects.filter(user=request.user).delete()
+        return Response({'message': 'AI session reset.'})
+
+
+class AIConfigView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        runtime = get_ai_runtime_config()
+        role = request.user.role if request.user.is_authenticated else 'GUEST'
+        tools = [{'name': t['name'], 'description': t['description']} for t in get_tools_for_role(role)]
+        return Response({
+            'active_provider': runtime['active_provider'],
+            'configured_provider': runtime['configured_provider'],
+            'gemini_model': runtime['gemini_model'],
+            'openai_model': runtime['openai_model'],
+            'openai_base_url': runtime['openai_base_url'],
+            'has_gemini_key': runtime['has_gemini_key'],
+            'has_openai_key': runtime['has_openai_key'],
+            'system_prompt': runtime['config_obj'].system_prompt if (request.user.is_authenticated and request.user.role == 'ADMIN') else '',
+            'role': role,
+            'available_tools': tools,
+        })
+
+    def patch(self, request):
+        if not request.user.is_authenticated or request.user.role != 'ADMIN':
+            return Response({'error': 'Admin role required.'}, status=status.HTTP_403_FORBIDDEN)
+        cfg, _ = AIConfig.objects.get_or_create(id=1)
+        for field in ['provider', 'gemini_model', 'openai_model', 'openai_base_url', 'system_prompt']:
+            if field in request.data:
+                setattr(cfg, field, request.data[field])
+        cfg.save()
+        return self.get(request)
+
 
 class NotificationViewSet(viewsets.ModelViewSet):
     serializer_class = NotificationSerializer
@@ -178,6 +228,12 @@ class NotificationViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return Notification.objects.filter(recipient=self.request.user).order_by('-created_at')
+
+    @action(detail=False, methods=['post'])
+    def clear_all(self, request):
+        Notification.objects.filter(recipient=request.user).delete()
+        return Response({'message': 'Notifications cleared.'})
+
 
 class LikedEventsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -190,7 +246,6 @@ class LikedEventsView(APIView):
         event_id = request.data.get('event_id')
         if not event_id:
             return Response({'error': 'event_id is required'}, status=400)
-        
         try:
             event = Event.objects.get(id=event_id)
         except Event.DoesNotExist:
@@ -201,6 +256,7 @@ class LikedEventsView(APIView):
             liked.delete()
             return Response({'status': 'unliked', 'event_id': event_id})
         return Response({'status': 'liked', 'event_id': event_id})
+
 
 class SavedEventsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -213,7 +269,6 @@ class SavedEventsView(APIView):
         event_id = request.data.get('event_id')
         if not event_id:
             return Response({'error': 'event_id is required'}, status=400)
-        
         try:
             event = Event.objects.get(id=event_id)
         except Event.DoesNotExist:

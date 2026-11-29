@@ -1,60 +1,95 @@
-<div class="profile-container animate-fade-in" *ngIf="user">
-  <div class="profile-card glass">
-    <div class="profile-header">
-      <div class="floral-sep">✿</div>
-      <h1 class="page-title">User <span class="text-gradient">Profile</span></h1>
-    </div>
+<h1>Profile, Security &amp; Privacy</h1>
+<p class="sub">Manage contact verification, two-factor authentication, active sessions, and personal data.</p>
 
-    <div class="profile-content">
-      <div class="profile-avatar-section">
-        <img *ngIf="user.profile_picture" [src]="getProfilePicUrl(user.profile_picture)" alt="Profile" class="large-avatar">
-        <div *ngIf="!user.profile_picture" class="large-avatar default-avatar">
-          {{ user.username.charAt(0).toUpperCase() }}
-        </div>
+<ng-container *ngIf="user">
+  <div class="split">
+    <!-- Account & Contact Verification -->
+    <div class="card">
+      <h3>Account &amp; Verification</h3>
+      <p style="margin: 8px 0;">
+        <b>{{ user.username }}</b> · <span class="tag">{{ user.role }}</span>
+      </p>
+      <p style="margin: 8px 0;">
+        Email: {{ user.email }}
+        <span class="tag" [class.ok]="user.is_email_verified">{{ user.is_email_verified ? 'Verified' : 'Unverified' }}</span>
+      </p>
+      <div *ngIf="!user.is_email_verified" class="acts" style="margin-bottom: 12px;">
+        <button type="button" class="btn ghost sm" (click)="sendOtp('email')">Send Email OTP</button>
+        <ng-container *ngIf="emailOtpSent">
+          <input type="text" [(ngModel)]="emailOtp" placeholder="6-digit OTP" style="width: 120px;" />
+          <button type="button" class="btn sm" (click)="confirmOtp('email')">Verify</button>
+        </ng-container>
       </div>
 
-      <div class="profile-details">
-        <div class="detail-row">
-          <span class="detail-label">Username:</span>
-          <span class="detail-value">{{ user.username }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Email:</span>
-          <span class="detail-value">{{ user.email }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Account Type:</span>
-          <span class="badge badge-gold">{{ user.role }}</span>
-        </div>
-        <div class="detail-row" *ngIf="user.first_name || user.last_name">
-          <span class="detail-label">Full Name:</span>
-          <span class="detail-value">{{ user.first_name }} {{ user.last_name }}</span>
-        </div>
-
-        <ng-container *ngIf="user.role === 'CLIENT' && user.subscription">
-          <div style="margin-top: 2rem;">
-            <div class="floral-sep" style="font-size: 1rem;">✿</div>
-            <h3 style="font-family: var(--font-display); color: var(--primary); text-align: center; margin-bottom: 1rem;">Subscription Details</h3>
-            
-            <div class="detail-row">
-              <span class="detail-label">Status:</span>
-              <span class="badge" 
-                [class.badge-gold]="user.subscription.status === 'APPROVED'"
-                [class.badge-rose]="user.subscription.status === 'PENDING'">
-                {{ user.subscription.status }}
-              </span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Period:</span>
-              <span class="detail-value">{{ user.subscription.period }}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Start Date:</span>
-              <span class="detail-value">{{ user.subscription.created_at | date:'mediumDate' }}</span>
-            </div>
-          </div>
+      <label>Mobile number</label>
+      <div class="acts">
+        <input type="text" [(ngModel)]="mobileInput" placeholder="+91 9876543210" style="flex: 1;" />
+        <span class="tag" [class.ok]="user.is_mobile_verified">{{ user.is_mobile_verified ? 'Verified' : 'Unverified' }}</span>
+      </div>
+      <div *ngIf="!user.is_mobile_verified" class="acts" style="margin-top: 8px;">
+        <button type="button" class="btn ghost sm" (click)="sendOtp('mobile')">Send SMS OTP</button>
+        <ng-container *ngIf="mobileOtpSent">
+          <input type="text" [(ngModel)]="mobileOtp" placeholder="6-digit OTP" style="width: 120px;" />
+          <button type="button" class="btn sm" (click)="confirmOtp('mobile')">Verify</button>
         </ng-container>
       </div>
     </div>
+
+    <!-- Multi-Factor Authentication (TOTP) -->
+    <div class="card">
+      <h3>Multi-Factor Authentication (TOTP)</h3>
+      <p class="sub" style="margin: 4px 0 12px;">
+        Status: <span class="tag" [class.ok]="user.mfa_enabled">{{ user.mfa_enabled ? 'Enabled' : 'Disabled' }}</span>
+      </p>
+
+      <ng-container *ngIf="!user.mfa_enabled">
+        <button type="button" class="btn sm" *ngIf="!mfaSecret" (click)="setupMfa()">Set up Authenticator App</button>
+        <div *ngIf="mfaSecret" style="margin-top: 10px;">
+          <p class="sub" style="margin: 0 0 6px;">Add this secret key to Google Authenticator or Authy:</p>
+          <code style="display: block; padding: 8px; background: var(--background); border-radius: 8px; word-break: break-all;">{{ mfaSecret }}</code>
+          <label>Enter 6-digit code to enable</label>
+          <div class="acts">
+            <input type="text" [(ngModel)]="mfaCode" maxlength="6" placeholder="123456" style="width: 130px;" />
+            <button type="button" class="btn sm" (click)="enableMfa()">Enable MFA</button>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="user.mfa_enabled">
+        <label>Enter 6-digit code to disable MFA</label>
+        <div class="acts">
+          <input type="text" [(ngModel)]="mfaCode" maxlength="6" placeholder="123456" style="width: 130px;" />
+          <button type="button" class="btn danger sm" (click)="disableMfa()">Disable MFA</button>
+        </div>
+      </ng-container>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+      <button type="button" class="btn ghost sm" (click)="revokeSessions()">Revoke all active sessions</button>
+    </div>
   </div>
-</div>
+
+  <!-- Privacy & Data Controls -->
+  <div class="card" style="margin-top: 14px;">
+    <h3>Privacy Controls, Consent &amp; Data Export</h3>
+    <label class="ck">
+      <input type="checkbox" [checked]="user.consent_analytics" (change)="toggleConsent('consent_analytics', $event)" />
+      Allow personalized vendor recommendations &amp; analytics
+    </label>
+    <label class="ck">
+      <input type="checkbox" [checked]="user.consent_marketing" (change)="toggleConsent('consent_marketing', $event)" />
+      Receive wedding planning tips and seasonal offers
+    </label>
+
+    <div class="acts" style="margin-top: 12px;">
+      <button type="button" class="btn ghost sm" (click)="exportMyData()">Download My Data (JSON)</button>
+    </div>
+
+    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+      <label>Delete account (type <b>{{ user.username }}</b> to confirm)</label>
+      <div class="acts">
+        <input type="text" [(ngModel)]="deleteConfirm" [placeholder]="user.username" style="max-width: 240px;" />
+        <button type="button" class="btn danger sm" (click)="deleteMyAccount()">Delete account</button>
+      </div>
+    </div>
+  </div>
+</ng-container>

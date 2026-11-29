@@ -1,0 +1,236 @@
+<div
+  class="inv-canvas"
+  [class.landscape]="orientation === 'landscape'"
+  [class.compact]="compact"
+  [style.background]="bgColor"
+  [style.color]="fgColor"
+  [style.fontFamily]="card.font_family || 'Cormorant Garamond, Georgia, serif'"
+  [style.transform]="!compact && zoom !== 100 ? 'scale(' + (zoom / 100) + ')' : null">
+
+  <!-- Frame Layers -->
+  <div class="inv-frame" [style.borderColor]="accentColor"></div>
+  <div class="inv-frame-inner" *ngIf="template.frameStyle === 'double'" [style.borderColor]="accentColor"></div>
+  <div class="inv-arch" *ngIf="template.frameStyle === 'arch' || template.frameStyle === 'scallop' || template.frameStyle === 'pillar-arch'" [style.borderColor]="accentColor"></div>
+  <div class="inv-geo" *ngIf="template.frameStyle === 'geometric'" [style.borderColor]="accentColor"></div>
+
+  <!-- Monogram Crest -->
+  <div class="inv-monogram" *ngIf="template.topArt === 'monogram' || template.topArt === 'wreath'" [style.borderColor]="accentColor">
+    {{ initialsPair }}
+  </div>
+
+  <!-- Premium Curtain & Hexagon Wreath Top Motifs -->
+  <svg *ngIf="template.topArt === 'curtains'" class="art-top" viewBox="0 0 320 96" aria-hidden="true">
+    <path d="M0 0 L68 0 Q42 52 12 94 L0 94 Z" [attr.fill]="accentColor" opacity="0.45"/>
+    <path d="M320 0 L252 0 Q278 52 308 94 L320 94 Z" [attr.fill]="accentColor" opacity="0.45"/>
+    <circle cx="160" cy="22" r="12" fill="none" [attr.stroke]="accentColor" stroke-width="1.3" opacity="0.8"/>
+    <line x1="160" y1="0" x2="160" y2="10" [attr.stroke]="accentColor" stroke-width="1.2"/>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'wreath'" class="art-top" viewBox="0 0 320 90" aria-hidden="true">
+    <g opacity="0.78">
+      <circle cx="96" cy="22" r="11" fill="#DF8F99"/><circle cx="114" cy="14" r="9" fill="#E8B4B8"/>
+      <circle cx="222" cy="24" r="10" fill="#6F9A78" opacity="0.65"/><circle cx="204" cy="14" r="8" fill="#E5989B"/>
+    </g>
+  </svg>
+
+  <!-- TOP MOTIFS -->
+  <svg *ngIf="template.topArt === 'temple-lamps' || template.topArt === 'lanterns'" class="art-top" viewBox="0 0 320 90" aria-hidden="true">
+    <g fill="none" [attr.stroke]="accentColor" stroke-width="1.3">
+      <line x1="36" y1="0" x2="36" y2="36"/><ellipse cx="36" cy="40" rx="10" ry="3.8" [attr.fill]="accentColor" opacity="0.8"/>
+      <line x1="284" y1="0" x2="284" y2="36"/><ellipse cx="284" cy="40" rx="10" ry="3.8" [attr.fill]="accentColor" opacity="0.8"/>
+      <path *ngIf="template.topArt === 'temple-lamps'" d="M118 68 L160 16 L202 68 Z" [attr.fill]="accentColor" opacity="0.22"/>
+      <rect *ngIf="template.topArt === 'lanterns'" x="80" y="16" width="12" height="18" rx="3" [attr.fill]="accentColor" opacity="0.45"/>
+      <rect *ngIf="template.topArt === 'lanterns'" x="228" y="16" width="12" height="18" rx="3" [attr.fill]="accentColor" opacity="0.45"/>
+      <path *ngIf="template.topArt === 'lanterns'" d="M126 16 Q160 40 194 16" opacity="0.6"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'lights-lamps' || template.topArt === 'chandelier' || template.topArt === 'hanging-strings'" class="art-top" viewBox="0 0 320 76" aria-hidden="true">
+    <g [attr.stroke]="accentColor" stroke-width="1.1" fill="none">
+      <path d="M10 14 Q85 40 160 10 Q235 40 310 14" opacity="0.7"/>
+      <line x1="56" y1="22" x2="56" y2="54"/><ellipse cx="56" cy="57" rx="8" ry="3" fill="#F3CE78"/>
+      <line x1="264" y1="22" x2="264" y2="54"/><ellipse cx="264" cy="57" rx="8" ry="3" fill="#F3CE78"/>
+      <circle cx="98" cy="28" r="2.2" fill="#F9E3A4"/><circle cx="160" cy="14" r="2.6" fill="#F9E3A4"/><circle cx="222" cy="28" r="2.2" fill="#F9E3A4"/>
+      <g *ngIf="template.topArt === 'hanging-strings' || template.topArt === 'chandelier'">
+        <line x1="28" y1="0" x2="28" y2="62" opacity="0.6"/><circle cx="28" cy="64" r="3" fill="#F3CE78"/>
+        <line x1="292" y1="0" x2="292" y2="62" opacity="0.6"/><circle cx="292" cy="64" r="3" fill="#F3CE78"/>
+      </g>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'floral-corners' || template.topArt === 'eucalyptus' || template.topArt === 'hydrangea'" class="art-corner-tl" viewBox="0 0 180 120" aria-hidden="true">
+    <g opacity="0.9">
+      <ng-container *ngIf="template.topArt === 'hydrangea'">
+        <circle cx="26" cy="24" r="16" fill="#8E6AB8" opacity="0.45"/>
+        <circle cx="50" cy="18" r="12" fill="#B99AD9" opacity="0.55"/>
+        <circle cx="20" cy="48" r="11" fill="#704B96" opacity="0.45"/>
+      </ng-container>
+      <circle *ngIf="template.topArt === 'floral-corners'" cx="26" cy="24" r="17" fill="#D6687C" opacity="0.45"/>
+      <circle *ngIf="template.topArt === 'floral-corners'" cx="52" cy="18" r="13" fill="#B83B55" opacity="0.5"/>
+      <circle *ngIf="template.topArt === 'floral-corners'" cx="18" cy="52" r="12" fill="#F3B8C4" opacity="0.7"/>
+      <path d="M60 18 Q88 12 106 30 Q84 36 60 18 Z" fill="#4E7A58" opacity="0.6"/>
+      <path d="M20 60 Q14 88 32 102 Q40 80 20 60 Z" fill="#4E7A58" opacity="0.6"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'botanical-gold'" class="art-top" viewBox="0 0 320 96" aria-hidden="true">
+    <g [attr.stroke]="accentColor" stroke-width="1.3" fill="none" opacity="0.75">
+      <path d="M12 16 Q48 26 70 60 M12 16 Q38 48 42 78 M12 16 Q60 14 92 28"/>
+      <path d="M308 16 Q272 26 250 60 M308 16 Q282 48 278 78 M308 16 Q260 14 228 28"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'mandala-arch'" class="art-top" viewBox="0 0 320 80" aria-hidden="true">
+    <g [attr.stroke]="accentColor" stroke-width="1.1" fill="none" opacity="0.48">
+      <circle cx="160" cy="0" r="64"/><circle cx="160" cy="0" r="46"/><circle cx="160" cy="0" r="28"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'moonlight'" class="art-top" viewBox="0 0 320 70" aria-hidden="true">
+    <path d="M254 16 A14 14 0 1 0 268 38 A10 10 0 1 1 254 16 Z" fill="#F7DF94" opacity="0.88"/>
+    <circle cx="56" cy="24" r="1.5" fill="#F9EBC2"/><circle cx="122" cy="18" r="1.2" fill="#F9EBC2"/><circle cx="212" cy="22" r="1.4" fill="#F9EBC2"/>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'peacock-top'" class="art-corner-tr" viewBox="0 0 120 120" aria-hidden="true">
+    <g opacity="0.82">
+      <path d="M98 10 Q74 42 64 78" [attr.stroke]="accentColor" stroke-width="1.8" fill="none"/>
+      <ellipse cx="64" cy="78" rx="14" ry="20" transform="rotate(-18 64 78)" fill="#1F6E5D"/>
+      <ellipse cx="64" cy="78" rx="8" ry="11" transform="rotate(-18 64 78)" [attr.fill]="accentColor"/>
+      <circle cx="64" cy="78" r="4" fill="#102C44"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.topArt === 'rings'" class="art-rings" viewBox="0 0 100 44" aria-hidden="true">
+    <circle cx="42" cy="22" r="11" fill="none" [attr.stroke]="accentColor" stroke-width="1.8"/>
+    <circle cx="58" cy="22" r="11" fill="none" [attr.stroke]="accentColor" stroke-width="1.8"/>
+  </svg>
+
+  <!-- BOTTOM MOTIFS -->
+  <svg *ngIf="template.bottomArt === 'kerala-hut' || template.bottomArt === 'houseboat' || template.bottomArt === 'water-palms'" class="art-bottom" viewBox="0 0 320 82" aria-hidden="true">
+    <g opacity="0.72">
+      <path d="M24 78 Q28 42 42 18" stroke="#4D6F47" stroke-width="2.4" fill="none"/>
+      <path d="M42 18 Q18 14 10 26 M42 18 Q64 12 74 22" stroke="#4D6F47" stroke-width="1.7" fill="none"/>
+      <path d="M296 78 Q290 42 278 20" stroke="#4D6F47" stroke-width="2.4" fill="none"/>
+      <path d="M278 20 Q256 12 246 24 M278 20 Q298 14 310 26" stroke="#4D6F47" stroke-width="1.7" fill="none"/>
+      <path d="M62 64 Q160 58 258 64 L248 73 Q160 77 72 73 Z" fill="#5D8794" opacity="0.32"/>
+      <path *ngIf="template.bottomArt === 'houseboat'" d="M114 60 Q160 40 206 60 Z" fill="#8B6339" opacity="0.7"/>
+      <path *ngIf="template.bottomArt === 'kerala-hut'" d="M126 68 L160 46 L194 68 Z" fill="#9E7342" opacity="0.58"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'royal-elephant'" class="art-bottom" viewBox="0 0 320 84" aria-hidden="true">
+    <g opacity="0.82">
+      <ellipse cx="268" cy="58" rx="22" ry="15" [attr.fill]="accentColor" opacity="0.72"/>
+      <circle cx="246" cy="54" r="10" [attr.fill]="accentColor" opacity="0.8"/>
+      <rect x="252" y="66" width="6" height="14" [attr.fill]="accentColor" opacity="0.75"/>
+      <rect x="276" y="66" width="6" height="14" [attr.fill]="accentColor" opacity="0.75"/>
+      <path d="M250 38 Q268 24 286 38 Z" fill="#F2BE54"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'kathakali'" class="art-kathakali" viewBox="0 0 110 130" aria-hidden="true">
+    <g opacity="0.82">
+      <circle cx="48" cy="64" r="32" fill="#D4AF37" opacity="0.38"/>
+      <path d="M26 54 L48 22 L70 54 Z" fill="#C98A2C"/>
+      <circle cx="48" cy="70" r="14" fill="#3B8754"/>
+      <path d="M28 74 Q48 96 68 74" stroke="#E5DEC9" stroke-width="4" fill="none"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'lotus-pond'" class="art-bottom" viewBox="0 0 320 72" aria-hidden="true">
+    <g opacity="0.85">
+      <ellipse cx="48" cy="62" rx="18" ry="5" fill="#457A67"/>
+      <path d="M40 58 Q48 38 56 58 Z" fill="#E88FA0"/><path d="M32 60 Q40 44 48 60 Z" fill="#F3B8C4"/>
+      <ellipse cx="272" cy="62" rx="18" ry="5" fill="#457A67"/>
+      <path d="M264 58 Q272 38 280 58 Z" fill="#E88FA0"/><path d="M274 60 Q282 44 290 60 Z" fill="#F3B8C4"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'golden-knot'" class="art-bottom" viewBox="0 0 320 68" aria-hidden="true">
+    <g opacity="0.9">
+      <path d="M12 18 Q96 52 160 40 Q224 52 308 18 L308 32 Q220 66 160 50 Q100 66 12 32 Z" fill="#B3242E"/>
+      <circle cx="160" cy="44" r="13" fill="#F7D06B" stroke="#9B1D26" stroke-width="2"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'fountain' || template.bottomArt === 'mandap' || template.bottomArt === 'parrots'" class="art-bottom" viewBox="0 0 320 72" aria-hidden="true">
+    <g opacity="0.82">
+      <ng-container *ngIf="template.bottomArt === 'fountain'">
+        <ellipse cx="160" cy="64" rx="56" ry="7" [attr.fill]="accentColor" opacity="0.5"/>
+        <path d="M142 62 L160 34 L178 62 Z" [attr.fill]="accentColor" opacity="0.72"/>
+      </ng-container>
+      <ng-container *ngIf="template.bottomArt === 'mandap'">
+        <rect x="64" y="42" width="192" height="26" fill="none" [attr.stroke]="accentColor" stroke-width="1.3" opacity="0.6"/>
+        <circle cx="136" cy="52" r="7" fill="#8C2634"/><circle cx="184" cy="52" r="7" fill="#C99848"/>
+      </ng-container>
+      <ng-container *ngIf="template.bottomArt === 'parrots'">
+        <ellipse cx="52" cy="54" rx="12" ry="18" transform="rotate(-14 52 54)" fill="#4D9C7A"/>
+        <ellipse cx="268" cy="54" rx="12" ry="18" transform="rotate(14 268 54)" fill="#4D9C7A"/>
+      </ng-container>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'palace-base' || template.bottomArt === 'temple-huts'" class="art-bottom" viewBox="0 0 320 74" aria-hidden="true">
+    <g [attr.fill]="accentColor" opacity="0.32">
+      <path d="M40 72 L70 46 L100 72 Z M126 72 L160 36 L194 72 Z M220 72 L250 46 L280 72 Z"/>
+      <rect x="30" y="64" width="260" height="8"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'couple-sketch'" class="art-bottom" viewBox="0 0 320 74" aria-hidden="true">
+    <g [attr.stroke]="accentColor" stroke-width="1.4" fill="none" opacity="0.58">
+      <circle cx="96" cy="40" r="8"/><path d="M84 72 Q96 50 108 72"/>
+      <circle cx="122" cy="42" r="7.5"/><path d="M110 72 Q122 52 134 72"/>
+      <path d="M220 68 Q265 44 304 20"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'peacock'" class="art-peacock" viewBox="0 0 120 180" aria-hidden="true">
+    <g opacity="0.78">
+      <path d="M24 170 Q34 100 58 46" [attr.stroke]="accentColor" stroke-width="2" fill="none"/>
+      <ellipse cx="58" cy="46" rx="18" ry="24" fill="#1F6E5D"/>
+      <ellipse cx="58" cy="46" rx="10" ry="14" [attr.fill]="accentColor"/>
+      <circle cx="58" cy="46" r="5" fill="#102C44"/>
+    </g>
+  </svg>
+
+  <svg *ngIf="template.bottomArt === 'floral-garland' || template.bottomArt === 'marigold' || template.bottomArt === 'gold-foliage'" class="art-bottom" viewBox="0 0 320 72" aria-hidden="true">
+    <g opacity="0.78">
+      <ng-container *ngIf="template.bottomArt === 'marigold'">
+        <circle cx="34" cy="54" r="14" fill="#E49B28"/><circle cx="62" cy="60" r="11" fill="#F0B941"/>
+        <circle cx="286" cy="54" r="14" fill="#E49B28"/><circle cx="258" cy="60" r="11" fill="#F0B941"/>
+      </ng-container>
+      <ng-container *ngIf="template.bottomArt === 'floral-garland'">
+        <circle cx="32" cy="54" r="15" fill="#D6687C" opacity="0.55"/><circle cx="58" cy="62" r="10" fill="#F2B8C4"/>
+        <circle cx="288" cy="54" r="15" fill="#D6687C" opacity="0.55"/><circle cx="262" cy="62" r="10" fill="#4E7A58" opacity="0.55"/>
+      </ng-container>
+      <ng-container *ngIf="template.bottomArt === 'gold-foliage'">
+        <path d="M14 68 Q46 42 84 62 M306 68 Q274 42 236 62" [attr.stroke]="accentColor" stroke-width="1.6" fill="none"/>
+      </ng-container>
+    </g>
+  </svg>
+
+  <!-- Typography -->
+  <div class="inv-content">
+    <p class="inv-eyebrow">{{ eyebrowText }}</p>
+
+    <h2 class="inv-names">
+      <span>{{ card.bride_name || template.sampleBride }}</span>
+      <span class="inv-amp">&amp;</span>
+      <span>{{ card.groom_name || template.sampleGroom }}</span>
+    </h2>
+
+    <p class="inv-message">{{ card.message || template.defaultMessage }}</p>
+    <div class="inv-ornament" [style.color]="accentColor">✦</div>
+
+    <div class="inv-date-block" [style.borderColor]="accentColor">
+      <span class="inv-weekday">{{ dateParts.weekday }}</span>
+      <span class="inv-day">{{ dateParts.day }}</span>
+      <span class="inv-month">{{ dateParts.month }}</span>
+    </div>
+    <div class="inv-year">{{ dateParts.year }}</div>
+
+    <p class="inv-time">at {{ dateParts.timeLabel }}</p>
+    <p class="inv-venue">{{ venueName || template.sampleVenue }}</p>
+  </div>
+</div>

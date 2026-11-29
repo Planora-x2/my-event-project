@@ -1,389 +1,218 @@
-<div class="detail-container animate-fade-in">
+<a routerLink="/" class="btn ghost sm">Back to results</a>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="loading-state">
-    <div class="loading-ring" style="display: flex; align-items: center; justify-content: center; height: 100%;">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);"><circle cx="12" cy="14" r="6"></circle><path d="M10 8l2 -3l2 3"></path><path d="M9 10h6"></path></svg>
-    </div>
-    <p class="text-muted">Loading wedding details...</p>
+<div *ngIf="loading" class="card empty" style="margin-top: 14px;">Loading service details...</div>
+
+<ng-container *ngIf="!loading && event">
+  <div class="hero-card" [style.backgroundImage]="event.image ? 'linear-gradient(160deg, rgba(0,0,0,0.2), rgba(0,0,0,0.7)), url(' + getImageUrl(event.image) + ')' : ''">
+    <span class="tag" style="background: rgba(255,255,255,0.25); color: #fff;">
+      {{ event.category }}<ng-container *ngIf="event.average_rating > 0"> · ★ {{ event.average_rating | number:'1.1-1' }}</ng-container>
+    </span>
+    <h1 style="color: #fff; margin-top: 8px;">{{ event.title }}</h1>
+    <div>{{ event.venue_details?.name || '' }} {{ event.venue_details?.address ? '· ' + event.venue_details.address : '' }}</div>
   </div>
 
-  <!-- Event Not Found -->
-  <div *ngIf="!loading && !event" class="empty-state">
-    <div class="empty-icon" style="display: flex; align-items: center; justify-content: center; color: var(--primary); margin-bottom: 1rem;">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.97 0 9-4.03 9-9-4.97 0-9 4.03-9 9z"></path><path d="M12 22c-4.97 0-9-4.03-9-9 4.97 0 9-4.03 9 9z"></path><path d="M12 2c4.97 0 9 4.03 9 9-4.97 0-9-4.03-9-9z"></path><path d="M12 2c-4.97 0-9 4.03-9 9 4.97 0 9-4.03 9-9z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-    </div>
-    <h3>Service not found</h3>
-    <p class="text-muted">This service may have been removed or is no longer available.</p>
-    <button class="btn btn-primary" routerLink="/">Browse Services</button>
+  <div class="acts" style="margin: 12px 0;">
+    <button type="button" class="btn ghost sm" (click)="savedVendorService.toggleSave(event.id)">
+      {{ savedVendorService.isSaved(event.id) ? 'Saved' : 'Save' }}
+    </button>
+    <button type="button" class="btn ghost sm" (click)="savedVendorService.toggleLike(event.id)">
+      {{ savedVendorService.isLiked(event.id) ? 'Liked' : 'Like' }}
+    </button>
+    <span class="tag ok" *ngIf="event.is_verified">Verified</span>
   </div>
 
-  <!-- Event Content -->
-  <ng-container *ngIf="!loading && event">
-    
-    <div class="event-hero">
-      <img [src]="getEventImageUrl(event.image || event.venue_details?.image)" [alt]="event.title" class="event-hero-img">
-      <div class="event-hero-overlay"></div>
-      <div class="event-hero-content">
-        <div class="meta-row">
-          <span class="badge badge-rose" style="display: flex; align-items: center; gap: 0.25rem;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.97 0 9-4.03 9-9-4.97 0-9 4.03-9 9z"></path><path d="M12 22c-4.97 0-9-4.03-9-9 4.97 0 9-4.03 9 9z"></path><path d="M12 2c4.97 0 9 4.03 9 9-4.97 0-9-4.03-9-9z"></path><path d="M12 2c-4.97 0-9 4.03-9 9 4.97 0 9-4.03 9-9z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-            {{ getCategoryLabel(event.category) }}
-          </span>
-          <span class="badge badge-gold" *ngIf="event.average_rating > 0">
-            ★ {{ event.average_rating | number:'1.1-1' }}
-          </span>
-        </div>
-        <h1 class="event-hero-title">{{ event.title }}</h1>
-        <div class="hero-venue" *ngIf="event.venue_details">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-          {{ event.venue_details.name }}, {{ event.venue_details.address }}
+  <div class="det">
+    <div class="stack">
+      <div class="card">
+        <h3>About this service</h3>
+        <p style="margin: 8px 0;">{{ event.description }}</p>
+        <p><b>Starting at</b> {{ event.price > 0 ? authService.formatMoney(event.price) : 'On request' }}</p>
+      </div>
+
+      <div class="card" *ngIf="event.price > 0">
+        <h3>Packages</h3>
+        <div class="grid" style="margin-top: 10px;">
+          <button
+            type="button"
+            class="rc"
+            *ngFor="let p of packages"
+            [attr.aria-pressed]="selectedPkg === p.name"
+            (click)="selectedPkg = p.name">
+            <b>{{ p.name }}</b><br>
+            {{ authService.formatMoney(event.price * p.mult) }}
+          </button>
         </div>
       </div>
-      
-      <!-- Like/Save Buttons -->
-      <div class="action-buttons" style="position: absolute; top: 2rem; right: 2rem; display: flex; gap: 0.5rem; z-index: 10;">
-        <button class="action-btn" [class.active]="isLiked()" (click)="toggleLike()" title="Like" style="background: rgba(255,255,255,0.9); border: none; border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #666; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.3s ease;" [style.color]="isLiked() ? '#e91e63' : '#666'">
-          <svg width="24" height="24" viewBox="0 0 24 24" [attr.fill]="isLiked() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-        </button>
-        <button class="action-btn" [class.active]="isSaved()" (click)="toggleSave()" title="Save" style="background: rgba(255,255,255,0.9); border: none; border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #666; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.3s ease;" [style.color]="isSaved() ? 'var(--primary)' : '#666'">
-          <svg width="24" height="24" viewBox="0 0 24 24" [attr.fill]="isSaved() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-        </button>
+
+      <div class="card">
+        <h3>Location</h3>
+        <p class="sub" style="margin-bottom: 10px;">
+          {{ event.venue_details?.name || 'Venue' }} · {{ event.venue_details?.address || 'Address provided upon enquiry' }}
+        </p>
+        <div id="event-leaflet-map" style="height: 240px; width: 100%; border-radius: 12px; border: 1px solid var(--border); z-index: 1;"></div>
+        <div class="acts" style="margin-top: 10px;" *ngIf="event.latitude && event.longitude">
+          <small>{{ event.latitude | number:'1.4-4' }}, {{ event.longitude | number:'1.4-4' }}</small>
+          <a class="btn ghost sm" target="_blank" rel="noopener"
+             [href]="'https://www.openstreetmap.org/?mlat=' + event.latitude + '&mlon=' + event.longitude + '#map=14/' + event.latitude + '/' + event.longitude">
+            Open real map
+          </a>
+          <a class="btn ghost sm" target="_blank" rel="noopener"
+             [href]="'https://www.google.com/maps/dir/?api=1&destination=' + event.latitude + ',' + event.longitude">
+            Directions
+          </a>
+        </div>
       </div>
-    </div>
 
-    <!-- Main Content Grid -->
-    <div class="detail-grid">
-
-      <!-- LEFT: Info Column -->
-      <div class="info-column">
-        
-        <!-- About Section -->
-        <div class="detail-card glass" data-aos="fade-up" data-aos-delay="100">
-          <div class="card-header">
-            <div class="floral-sep">✿</div>
-            <h2 class="card-section-title">About This Service</h2>
-          </div>
-          <p class="event-description">{{ event.description }}</p>
+      <div class="card" *ngIf="event.gallery_images?.length">
+        <h3>Portfolio</h3>
+        <div class="grid" style="margin-top: 10px;">
+          <img *ngFor="let g of event.gallery_images" [src]="getImageUrl(g.image)" [alt]="g.caption || event.title" style="width: 100%; height: 140px; object-fit: cover; border-radius: 10px;" />
         </div>
+      </div>
 
-        <!-- Venue & Details -->
-        <div class="detail-card glass" data-aos="fade-up" data-aos-delay="200" *ngIf="event.venue_details">
-          <div class="card-header">
-            <div class="floral-sep">✿</div>
-            <h2 class="card-section-title">Venue Details</h2>
-          </div>
-          <div class="venue-grid">
-            <div class="venue-info-item">
-              <span class="venue-info-icon" style="display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="20" width="20" height="2"></rect><rect x="2" y="2" width="20" height="4"></rect><rect x="4" y="6" width="2" height="14"></rect><rect x="10" y="6" width="2" height="14"></rect><rect x="18" y="6" width="2" height="14"></rect></svg>
-              </span>
-              <div>
-                <p class="venue-info-label">Venue Name</p>
-                <p class="venue-info-value">{{ event.venue_details.name }}</p>
-              </div>
-            </div>
-            <div class="venue-info-item">
-              <span class="venue-info-icon" style="display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-              </span>
-              <div>
-                <p class="venue-info-label">Location</p>
-                <p class="venue-info-value">{{ event.venue_details.address }}</p>
-              </div>
-            </div>
-            <div class="venue-info-item" *ngIf="event.latitude && event.longitude">
-              <span class="venue-info-icon" style="display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-              </span>
-              <div>
-                <p class="venue-info-label">Coordinates</p>
-                <p class="venue-info-value">{{ event.latitude | number:'1.4-4' }}, {{ event.longitude | number:'1.4-4' }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Location Map -->
-        <div class="detail-card glass" data-aos="fade-up" data-aos-delay="250" *ngIf="event.latitude && event.longitude">
-          <div class="card-header">
-            <div class="floral-sep">✿</div>
-            <h2 class="card-section-title">Location Map</h2>
-          </div>
-          <div id="event-map" style="height: 300px; border-radius: 12px; z-index: 1;"></div>
-        </div>
+      <div class="card">
+        <h3>Reviews</h3>
+        <p class="sub" *ngIf="comments.length === 0">No reviews yet. Be the first.</p>
 
-        <!-- Wedding Gallery -->
-        <div class="detail-card glass" data-aos="fade-up" data-aos-delay="300" *ngIf="event.gallery_images && event.gallery_images.length > 0">
-          <div class="card-header">
-            <div class="floral-sep">✿</div>
-            <h2 class="card-section-title">Service Portfolio</h2>
-          </div>
-          <div class="gallery-grid">
-            <div class="gallery-item" *ngFor="let img of event.gallery_images; let i = index" 
-                 (click)="openLightbox(i)"
-                 data-aos="zoom-in" [attr.data-aos-delay]="(i % 4) * 100">
-              <img [src]="getEventImageUrl(img.image)" [alt]="img.caption || 'Service Photo'" class="gallery-thumb" loading="lazy">
-              <div class="gallery-overlay">
-                <span class="view-icon" style="display: flex; align-items: center; justify-content: center;">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                </span>
-              </div>
-            </div>
+        <div *ngFor="let c of comments" style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+          <div><b>{{ c.user_name }}</b></div>
+          <p style="margin: 4px 0;">{{ c.text }}</p>
+          <p *ngIf="c.vendor_reply" style="margin: 4px 0; color: var(--primary); font-size: 13px;">
+            <b>Vendor reply:</b> {{ c.vendor_reply }}
+          </p>
+          <div *ngIf="!c.vendor_reply && currentUser && currentUser.username === event.client_details?.username" class="acts" style="margin-top: 6px;">
+            <input type="text" [(ngModel)]="replyDrafts[c.id]" placeholder="Reply publicly" style="flex: 1;" />
+            <button type="button" class="btn ghost sm" (click)="replyToReview(c)">Reply</button>
           </div>
         </div>
 
-        <!-- Comments / Discussion -->
-        <div class="detail-card glass" data-aos="fade-up" data-aos-delay="400">
-          <div class="card-header">
-            <div class="floral-sep">✿</div>
-            <h2 class="card-section-title">Guest Messages</h2>
-          </div>
-
-          <div class="comment-compose">
-            <input 
-              type="text" 
-              class="input-field" 
-              [(ngModel)]="newComment" 
-              (keyup.enter)="postComment()" 
-              placeholder="Leave a message or review for this vendor..."
-              id="comment-input">
-            <button class="btn btn-primary" (click)="postComment()" [disabled]="!newComment.trim()" id="post-comment-btn">
-              Send 💌
+        <div *ngIf="canPostReview" style="margin-top: 12px;">
+          <label>Your rating</label>
+          <div>
+            <button type="button" class="star-btn" *ngFor="let n of [1,2,3,4,5]" (click)="starRating = n">
+              {{ n <= starRating ? '★' : '☆' }}
             </button>
           </div>
+          <label>Your review</label>
+          <textarea rows="2" [(ngModel)]="reviewText"></textarea>
+          <p style="margin-top: 8px;"><button type="button" class="btn sm" (click)="postReview()">Post review</button></p>
+        </div>
+        <p class="sub" *ngIf="!canPostReview" style="margin-top: 10px;">
+          Reviews open after a completed booking, so every review comes from a real client.
+        </p>
+      </div>
+    </div>
 
-          <div class="comment-list">
-            <div *ngIf="comments.length === 0" class="comments-empty">
-              <span style="display: inline-block; margin-bottom: 0.5rem;">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-              </span>
-              <p>Be the first to leave a message!</p>
-            </div>
-            <div *ngFor="let comment of comments" class="comment-item" data-aos="fade-up">
-              <div class="comment-avatar">{{ comment.user_name?.charAt(0)?.toUpperCase() || '?' }}</div>
-              <div class="comment-body">
-                <div class="comment-meta">
-                  <strong class="comment-author">{{ comment.user_name }}</strong>
-                  <span class="comment-time">{{ comment.created_at | date:'shortDate' }}</span>
-                </div>
-                <p class="comment-text">{{ comment.text }}</p>
-              </div>
+    <div class="stack">
+      <div class="card">
+        <h3>Send an enquiry</h3>
+
+        <ng-container *ngIf="myEnquiry; else enquiryForm">
+          <p class="sub" style="margin-bottom: 8px;">Status: {{ myEnquiry.status }}</p>
+          <div class="stepper">
+            <div *ngFor="let s of stages; let i = index"
+                 [class.done]="i < getStageIndex(myEnquiry.status)"
+                 [class.now]="i === getStageIndex(myEnquiry.status)">
+              {{ s }}
             </div>
           </div>
-        </div>
 
-        <!-- Organizer notice -->
-        <div class="detail-card glass organizer-notice animate-fade-in" style="animation-delay:0.35s" *ngIf="isOrganizer">
-          <span class="notice-icon" style="display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.05); border-radius: 50%; width: 48px; height: 48px; margin-right: 1rem; color: var(--primary);">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16"></path><path d="M19 18V8a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v10"></path><path d="M12 6V3"></path><path d="M9 3h6"></path></svg>
-          </span>
-          <div style="flex-grow: 1;">
-            <h4>You're the Vendor</h4>
-            <p class="text-muted">You can manage this service listing and upload more portfolio photos.</p>
-            
-            <div class="upload-gallery-section" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
-              <h5>Add Gallery Photo</h5>
-              <input type="file" (change)="onGalleryFileSelected($event)" accept="image/*" class="input-field" style="margin-bottom: 0.5rem; padding: 0.5rem;">
-              <input type="text" [(ngModel)]="newGalleryCaption" placeholder="Add a sweet caption..." class="input-field" style="margin-bottom: 0.5rem;">
-              <button class="btn btn-primary btn-sm" (click)="uploadGalleryPhoto()" [disabled]="!selectedGalleryFile || isUploadingGallery">
-                <span *ngIf="!isUploadingGallery">Upload Photo</span>
-                <span *ngIf="isUploadingGallery">Uploading...</span>
+          <ng-container *ngIf="myEnquiry.status === 'QUOTE'">
+            <p style="margin: 10px 0;"><b>Quote: {{ authService.formatMoney(myEnquiry.quote_amount) }}</b></p>
+            <div class="acts">
+              <button type="button" class="btn" (click)="openPayModal()">
+                Accept &amp; pay 20% deposit
               </button>
+              <a [href]="eventService.getQuotationPdfUrl(myEnquiry.id)" target="_blank" class="btn ghost sm">
+                Download Quotation PDF
+              </a>
             </div>
-          </div>
-        </div>
-      </div>
+          </ng-container>
 
-      <!-- RIGHT: Booking Column -->
-      <div class="booking-column" data-aos="fade-left" data-aos-duration="1000">
-        
-        <!-- Enquiry Card -->
-        <div class="booking-card glass-gold">
-          <div class="booking-header">
-            <div class="floral-sep">✿</div>
-            <h3 class="booking-title">Service Enquiry</h3>
-          </div>
-
-          <div class="booking-body">
-            <p class="text-muted" style="margin-bottom: 1rem; text-align: center;" *ngIf="canMessage">
-              Interested in this service? Contact the vendor directly for more details.
-            </p>
-
-            <div class="client-details" *ngIf="event.client_details" style="background: rgba(255,255,255,0.5); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-              <p style="margin-bottom: 0.5rem;"><strong>Host:</strong> {{ event.client_details.first_name }} {{ event.client_details.last_name }}</p>
-              <p style="margin-bottom: 0.5rem;" *ngIf="event.client_details.company_name"><strong>Company:</strong> {{ event.client_details.company_name }}</p>
-              <p style="margin-bottom: 0;"><strong>Email:</strong> <a href="mailto:{{ event.client_details.email }}">{{ event.client_details.email }}</a></p>
-            </div>
-
-            <button 
-              *ngIf="canMessage"
-              class="btn btn-primary w-100 book-btn" 
-              (click)="toggleChat()">
-              <span style="display: flex; align-items: center; gap: 0.5rem; justify-content: center;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                Message Vendor
-              </span>
+          <ng-container *ngIf="myEnquiry.status !== 'QUOTE'">
+            <button type="button" class="btn ghost sm" (click)="reenquire()" style="margin-top: 8px;">
+              Reenquire
             </button>
-            
-            <p class="booking-note" *ngIf="isOrganizer">
-              You are the vendor for this listing.
-            </p>
-          </div>
-        </div>
+          </ng-container>
+        </ng-container>
 
-        <!-- Rating Card -->
-        <div class="quick-info-card glass" data-aos="fade-up" data-aos-delay="150" *ngIf="!isOrganizer">
-          <h4 style="text-align:center; margin-bottom: 0.5rem; font-family: 'Playfair Display', serif;">Rate this Service</h4>
-          
-          <div style="text-align:center; margin-bottom: 1rem;" *ngIf="event.rating_count > 0">
-             <span style="font-size: 1.2rem; font-weight: bold; color: var(--accent);">★ {{ event.average_rating | number:'1.1-1' }}</span>
-             <span class="text-muted" style="font-size: 0.9rem;"> ({{ event.rating_count }} {{ event.rating_count === 1 ? 'rating' : 'ratings' }})</span>
-          </div>
+        <ng-template #enquiryForm>
+          <label>Your name</label>
+          <input type="text" [(ngModel)]="enquiryName" />
 
-          <div class="star-rating" style="display:flex; justify-content:center; gap:0.5rem; font-size:1.5rem; cursor:pointer; color: #ccc;">
-            <span *ngFor="let star of [1,2,3,4,5]" 
-                  (click)="rateEvent(star)"
-                  [ngStyle]="{'color': star <= userRating ? 'var(--accent)' : '#ccc'}">
-              ★
-            </span>
-          </div>
-          <p class="text-muted" style="text-align:center; font-size: 0.8rem; margin-top: 0.5rem;" *ngIf="!currentUser">
-            Log in to rate
-          </p>
-          <p class="text-muted" style="text-align:center; font-size: 0.8rem; margin-top: 0.5rem;" *ngIf="currentUser && userRating > 0">
-            Thanks for rating!
-          </p>
-        </div>
+          <label>Mobile number</label>
+          <input type="text" [(ngModel)]="enquiryPhone" />
 
-        <!-- Quick Info Card -->
-        <div class="quick-info-card glass" data-aos="fade-up" data-aos-delay="200">
-          <div class="quick-info-item">
-            <span class="qi-icon" style="display: flex; align-items: center; justify-content: center;">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.97 0 9-4.03 9-9-4.97 0-9 4.03-9 9z"></path><path d="M12 22c-4.97 0-9-4.03-9-9 4.97 0 9-4.03 9 9z"></path><path d="M12 2c4.97 0 9 4.03 9 9-4.97 0-9-4.03-9-9z"></path><path d="M12 2c-4.97 0-9 4.03-9 9 4.97 0 9-4.03 9-9z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-            </span>
-            <div>
-              <p class="qi-label">Category</p>
-              <p class="qi-value">{{ getCategoryLabel(event.category) }}</p>
-            </div>
-          </div>
-          <div class="quick-info-item">
-            <span class="qi-icon">🔗</span>
-            <div style="width: 100%;">
-              <p class="qi-label">Share this Service</p>
-              <div class="share-actions" style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
-                <button class="btn btn-icon btn-sm" (click)="share('whatsapp')" style="background: #25D366; color: white; border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer;" title="Share on WhatsApp">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/></svg>
-                </button>
-                <button class="btn btn-icon btn-sm" (click)="share('facebook')" style="background: #1877F2; color: white; border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer;" title="Share on Facebook">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/></svg>
-                </button>
-                <button class="btn btn-icon btn-sm" (click)="share('copy')" style="background: var(--surface); color: var(--text-color); border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); cursor: pointer;">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          <label>Event date</label>
+          <input type="date" [(ngModel)]="enquiryDate" />
 
+          <div class="err">{{ enquiryError }}</div>
+          <button type="button" class="btn" (click)="sendEnquiry()">Send enquiry</button>
+        </ng-template>
       </div>
-    </div>
-  </ng-container>
-</div>
 
-<!-- ═══ ENQUIRY MODAL ═══ -->
-<div class="lightbox-overlay animate-fade-in" *ngIf="showEnquiryModal" (click)="closeEnquiryModal()" style="display: flex; align-items: center; justify-content: center;">
-  <div class="enquiry-modal" style="background: var(--surface); border-radius: 24px; max-width: 400px; width: 90%; padding: 1.5rem; box-shadow: var(--shadow-lg); z-index: 1000; border: 1px solid var(--border);" (click)="$event.stopPropagation()">
-    <div class="enquiry-modal-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
-      <div>
-        <h4 style="margin: 0; font-size: 1.5rem; color: var(--text-main); font-family: var(--font-display);">Send Enquiry</h4>
-        <p class="text-muted" style="font-size:0.85rem; margin-top: 0.25rem;">Please provide your details so the vendor can contact you.</p>
+      <div class="card">
+        <h3>Host</h3>
+        <p style="margin-top: 6px;">
+          {{ event.client_details?.username || 'Vendor' }}<br />
+          <small style="color: var(--text-muted);">{{ event.client_details?.email || '' }}</small>
+        </p>
       </div>
-      <button class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; min-width: auto;" (click)="closeEnquiryModal()">✕</button>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 1rem;">
-      <div>
-        <label style="font-size: 0.85rem; color: var(--text-main); font-weight: 600; margin-bottom: 0.5rem; display: block;">Name</label>
-        <input type="text" class="input-field w-100" [(ngModel)]="enquiryName" placeholder="Your Name" style="background: var(--background);">
-      </div>
-      <div>
-        <label style="font-size: 0.85rem; color: var(--text-main); font-weight: 600; margin-bottom: 0.5rem; display: block;">Mobile Number</label>
-        <input type="text" class="input-field w-100" [(ngModel)]="enquiryMobile" placeholder="Your Mobile Number" style="background: var(--background);">
-      </div>
-      <button class="btn btn-primary w-100" style="margin-top: 0.5rem;" (click)="submitEnquiry()">Continue to Message</button>
-    </div>
-  </div>
-</div>
-
-<!-- ═══ FLOATING CHAT (Attendees only) ═══ -->
-<ng-container *ngIf="event && !currentUser">
-  <button class="chat-fab" (click)="toggleChat()" id="chat-fab-btn" [class.chat-open]="isChatOpen" *ngIf="canMessage">
-    <span *ngIf="!isChatOpen" style="display: flex; align-items: center; justify-content: center;">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-    </span>
-    <span *ngIf="isChatOpen" style="display: flex; align-items: center; justify-content: center;">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-    </span>
-  </button>
-
-  <div *ngIf="isChatOpen" class="chat-popup glass animate-fade-in" id="chat-popup">
-    <div class="chat-popup-header">
-      <div class="chat-popup-title">
-        <span class="chat-popup-icon" style="display: flex; align-items: center; justify-content: center;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-        </span>
-        <div>
-          <h4>Message Vendor</h4>
-          <p class="text-muted" style="font-size:0.75rem;">Private conversation</p>
-        </div>
-      </div>
-      <button class="btn btn-secondary btn-sm" (click)="toggleChat()" id="chat-close-btn">✕</button>
-    </div>
-
-    <div class="chat-messages" #chatScroll>
-      <div *ngIf="chatMessages.length === 0" class="chat-empty">
-        <span style="display: inline-block; margin-bottom: 0.5rem; color: var(--text-muted);">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-        </span>
-        <p>Start a private conversation with the vendor.</p>
-      </div>
-      <div *ngFor="let msg of chatMessages" 
-           class="chat-bubble"
-           [class.sent]="msg.sender_name === currentUser?.username"
-           [class.received]="msg.sender_name !== currentUser?.username">
-        <span class="bubble-sender">{{ msg.sender_name === currentUser?.username ? 'You' : 'Vendor' }}</span>
-        <p class="bubble-text">{{ msg.message }}</p>
-      </div>
-    </div>
-
-    <div class="chat-input-row">
-      <input 
-        type="text" 
-        class="input-field chat-input-field" 
-        [(ngModel)]="newChatMessage" 
-        (keyup.enter)="sendChatMessage()" 
-        placeholder="Type your message..."
-        id="chat-message-input">
-      <button class="btn btn-primary" (click)="sendChatMessage()" [disabled]="!newChatMessage.trim()" id="chat-send-btn">Send</button>
     </div>
   </div>
 </ng-container>
 
-<!-- ═══ GALLERY LIGHTBOX ═══ -->
-<div class="lightbox-overlay animate-fade-in" *ngIf="selectedGalleryIndex !== null" (click)="closeLightbox()">
-  <button class="lightbox-close" (click)="closeLightbox()">✕</button>
-  
-  <button class="lightbox-nav prev" (click)="prevPhoto(); $event.stopPropagation()">❮</button>
-  
-  <div class="lightbox-content" (click)="$event.stopPropagation()">
-    <img [src]="getEventImageUrl(event.gallery_images[selectedGalleryIndex].image)" 
-         class="lightbox-img" 
-         [alt]="event.gallery_images[selectedGalleryIndex].caption || 'Gallery Image'">
-    
-    <div class="lightbox-caption" *ngIf="event.gallery_images[selectedGalleryIndex].caption">
-      <p>{{ event.gallery_images[selectedGalleryIndex].caption }}</p>
-    </div>
+<!-- Deposit Payment Modal -->
+<div class="modal" *ngIf="payModalOpen">
+  <div class="card">
+    <ng-container *ngIf="!payTxId; else payDone">
+      <h3>Pay {{ authService.formatMoney((myEnquiry?.quote_amount || 0) * 0.2) }}</h3>
+      <p class="sub">{{ event?.title }} · 20% deposit</p>
+
+      <div class="chips">
+        <button type="button" class="chip" [attr.aria-pressed]="payMethod === 'UPI'" (click)="payMethod = 'UPI'; payError = ''">UPI</button>
+        <button type="button" class="chip" [attr.aria-pressed]="payMethod === 'CARD'" (click)="payMethod = 'CARD'; payError = ''">Card</button>
+        <button type="button" class="chip" [attr.aria-pressed]="payMethod === 'NB'" (click)="payMethod = 'NB'; payError = ''">Net banking</button>
+      </div>
+
+      <ng-container *ngIf="payMethod === 'UPI'">
+        <label>UPI ID</label>
+        <input type="text" [(ngModel)]="upiId" placeholder="name@bank" />
+      </ng-container>
+
+      <ng-container *ngIf="payMethod === 'CARD'">
+        <label>Card number</label>
+        <input type="text" [(ngModel)]="cardNumber" placeholder="1234 5678 9012 3456" />
+        <div class="two">
+          <div><label>Expiry (MM/YY)</label><input type="text" [(ngModel)]="cardExp" /></div>
+          <div><label>CVV</label><input type="password" [(ngModel)]="cardCvv" maxlength="3" /></div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="payMethod === 'NB'">
+        <label>Bank</label>
+        <select [(ngModel)]="bankName">
+          <option>State Bank of India</option>
+          <option>HDFC Bank</option>
+          <option>ICICI Bank</option>
+          <option>Federal Bank</option>
+        </select>
+      </ng-container>
+
+      <div class="err">{{ payError }}</div>
+      <div class="acts">
+        <button type="button" class="btn" [disabled]="payBusy" (click)="submitDepositPayment()">
+          {{ payBusy ? 'Processing…' : 'Pay ' + authService.formatMoney((myEnquiry?.quote_amount || 0) * 0.2) }}
+        </button>
+        <button type="button" class="btn ghost" (click)="payModalOpen = false">Cancel</button>
+      </div>
+    </ng-container>
+
+    <ng-template #payDone>
+      <h3>Payment received</h3>
+      <p><span class="tag ok">Success</span> Transaction {{ payTxId }}</p>
+      <p class="sub">The receipt is in your Budget. The vendor was notified.</p>
+      <button type="button" class="btn" (click)="payModalOpen = false">Done</button>
+    </ng-template>
   </div>
-  
-  <button class="lightbox-nav next" (click)="nextPhoto(); $event.stopPropagation()">❯</button>
 </div>

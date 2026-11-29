@@ -1,65 +1,93 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
-import { GoogleSigninButtonModule, SocialAuthService } from '@abacritt/angularx-social-login';
 import { AuthService } from '../../services/auth/auth';
+import { ToastService } from '../../services/toast/toast';
 
 @Component({
   selector: 'app-login',
-  imports: [CommonModule, FormsModule, RouterModule, GoogleSigninButtonModule],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
   username = '';
   password = '';
-  currentBgImage = '/assets/auth_dyn_1.png'; // default
+  mfaCode = '';
+  mfaRequired = false;
   errorMessage = '';
+  busy = false;
 
-  constructor(
-    private socialAuthService: SocialAuthService,
-    private authService: AuthService,
-    private router: Router
-  ) {}
+  // Password reset mode
+  forgotMode = false;
+  resetEmail = '';
+  resetStatus = '';
 
-  ngOnInit() {
-    this.currentBgImage = '/wedding_auth.png';
+  demoAccounts = [
+    { label: 'Couple (demo_user)', username: 'demo_user' },
+    { label: 'Vendor (wedding_planner)', username: 'wedding_planner' },
+    { label: 'Admin (admin)', username: 'admin' }
+  ];
 
-    this.socialAuthService.authState.subscribe((user) => {
-      if (user) {
-        console.log('Google User Logged In:', user);
-        // Here we would call our Django backend with user.idToken
-        // Example: this.http.post('http://localhost:8000/api/auth/google/', { access_token: user.idToken })
-        // On success, save JWT and redirect
-        this.router.navigate(['/']);
+  constructor(private authService: AuthService, private router: Router, private toast: ToastService) {}
+
+  fillDemo(username: string) {
+    this.username = username;
+    this.errorMessage = '';
+    this.mfaRequired = false;
+  }
+
+  onSubmit() {
+    if (!this.username.trim() || !this.password) {
+      this.errorMessage = 'Enter your username and password.';
+      return;
+    }
+    this.busy = true;
+    this.errorMessage = '';
+    const payload: any = { username: this.username.trim(), password: this.password };
+    if (this.mfaRequired && this.mfaCode.trim()) {
+      payload.mfa_code = this.mfaCode.trim();
+    }
+
+    this.authService.login(payload).subscribe({
+      next: (resOrUser) => {
+        this.busy = false;
+        if (resOrUser?.mfa_required) {
+          this.mfaRequired = true;
+          return;
+        }
+        this.router.navigate([this.authService.getHomeRoute(resOrUser?.role)]);
+      },
+      error: (err) => {
+        this.busy = false;
+        this.errorMessage = '';
+        if (err.error && typeof err.error === 'object') {
+          for (const key of Object.keys(err.error)) {
+            const val = err.error[key];
+            this.errorMessage += Array.isArray(val) ? val.join(' ') + ' ' : String(val) + ' ';
+          }
+        }
+        if (!this.errorMessage.trim()) {
+          this.errorMessage = 'Invalid credentials. Please try again.';
+        }
       }
     });
   }
 
-  onSubmit() {
-    console.log('Login attempt', this.username);
-    this.authService.login({ username: this.username, password: this.password }).subscribe({
-      next: (user) => {
-        console.log('Login successful, user:', user);
-        this.router.navigate(['/']);
+  sendPasswordReset() {
+    if (!this.resetEmail.trim()) {
+      this.resetStatus = 'Enter your account email address.';
+      return;
+    }
+    this.authService.requestPasswordReset(this.resetEmail.trim()).subscribe({
+      next: () => {
+        this.resetStatus = 'If an account matches that email, a password reset link has been sent.';
+        this.toast.show('Password reset email dispatched');
       },
-      error: (err) => {
-        console.error('Login failed', err);
-        this.errorMessage = '';
-        if (err.error && typeof err.error === 'object') {
-          for (const key in err.error) {
-            if (Array.isArray(err.error[key])) {
-              this.errorMessage += `${err.error[key].join(' ')} `;
-            } else if (typeof err.error[key] === 'string') {
-              this.errorMessage += `${err.error[key]} `;
-            }
-          }
-        }
-        if (!this.errorMessage) {
-          this.errorMessage = 'Login failed. Please check your credentials.';
-        }
+      error: () => {
+        this.resetStatus = 'Could not process reset request.';
       }
     });
   }

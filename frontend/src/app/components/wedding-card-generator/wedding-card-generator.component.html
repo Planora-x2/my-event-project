@@ -1,182 +1,300 @@
-<div class="generator-container">
-  <div class="header">
-    <h1>Wedding Card Generator</h1>
-    <p>Create a beautiful, shareable wedding card linked to a convention center.</p>
+<div class="studio-head">
+  <div>
+    <h1>Wedding card studio</h1>
+    <p class="sub">Pick an illustrated template, customize every detail live, download HD, and track RSVPs.</p>
   </div>
+  <div class="studio-tabs" role="tablist">
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'studio'" (click)="activeTab = 'studio'">
+      Create Invitation
+    </button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'designs'" (click)="activeTab = 'designs'">
+      My Designs ({{ savedCards.length }})
+    </button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'guests'" (click)="activeTab = 'guests'">
+      Guests &amp; RSVP ({{ rsvps.length }})
+    </button>
+  </div>
+</div>
 
-  <div class="generator-content">
-    <div class="form-section card">
-      <h2>Card Details</h2>
-      
-      <div class="form-group">
-        <label>Bride's Name *</label>
-        <input type="text" [(ngModel)]="card.bride_name" placeholder="Enter Bride's Name">
-      </div>
+<!-- CREATE INVITATION STUDIO -->
+<div class="studio-shell" *ngIf="activeTab === 'studio'">
+  <!-- Left Filter Sidebar -->
+  <aside class="filter-rail card">
+    <div class="rail-title">Browse Templates ({{ filteredTemplates.length }})</div>
+    <input
+      type="search"
+      [(ngModel)]="templateSearch"
+      placeholder="Search templates..."
+      aria-label="Search wedding card templates"
+      style="margin-bottom: 6px;" />
+    <button
+      type="button"
+      class="cat-btn prem-filter"
+      [class.active]="premiumOnly"
+      (click)="premiumOnly = !premiumOnly">
+      ★ Premium ({{ premiumCount }})
+    </button>
+    <button
+      type="button"
+      *ngFor="let cat of categories"
+      class="cat-btn"
+      [class.active]="selectedCategory === cat"
+      (click)="selectedCategory = cat">
+      {{ cat }}
+    </button>
 
-      <div class="form-group checkbox-group">
-        <label>
-          <input type="checkbox" [(ngModel)]="card.is_save_the_date">
-          This is a Save-The-Date (Not a formal invitation)
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label>Bride's Parents (Optional)</label>
-        <input type="text" [(ngModel)]="card.bride_parents" placeholder="E.g. Mr. John & Mrs. Jane Doe">
-      </div>
-
-      <div class="form-group">
-        <label>Bride's Home Address (Optional)</label>
-        <textarea [(ngModel)]="card.bride_address" rows="2" placeholder="Enter bride's home address"></textarea>
-      </div>
-      
-      <div class="form-group">
-        <label>Groom's Name *</label>
-        <input type="text" [(ngModel)]="card.groom_name" placeholder="Enter Groom's Name">
-      </div>
-
-      <div class="form-group">
-        <label>Groom's Parents (Optional)</label>
-        <input type="text" [(ngModel)]="card.groom_parents" placeholder="E.g. Mr. Robert & Mrs. Mary Smith">
-      </div>
-
-      <div class="form-group">
-        <label>Groom's Home Address (Optional)</label>
-        <textarea [(ngModel)]="card.groom_address" rows="2" placeholder="Enter groom's home address"></textarea>
-      </div>
-
-      <div class="form-group">
-        <label>Wedding Date *</label>
-        <input type="datetime-local" [(ngModel)]="card.date">
-      </div>
-
-      <div class="form-group venue-selection">
-        <label>Venue Selection *</label>
-        
-        <div class="venue-mode-toggle">
-          <button class="toggle-btn" 
-                  [class.active]="venueMode === 'existing'" 
-                  (click)="toggleVenueMode('existing')">
-            Select Existing Venue
-          </button>
-          <button class="toggle-btn" 
-                  [class.active]="venueMode === 'custom'" 
-                  (click)="toggleVenueMode('custom')">
-            Add Custom Venue
-          </button>
-        </div>
-
-        <div *ngIf="venueMode === 'existing'" class="existing-venue-dropdown">
-          <select [(ngModel)]="card.venue">
-            <option [ngValue]="null">Select a Venue</option>
-            <option *ngFor="let venue of venues" [ngValue]="venue.id">{{venue.name}} ({{venue.state}})</option>
-          </select>
-        </div>
-
-        <div *ngIf="venueMode === 'custom'" class="custom-venue-inputs">
-          <div class="form-group">
-            <label>Custom Venue Name *</label>
-            <input type="text" [(ngModel)]="card.custom_venue_name" placeholder="E.g. Grand Plaza">
-          </div>
-          <div class="form-group">
-            <label>Custom Venue Address *</label>
-            <textarea [(ngModel)]="card.custom_venue_address" rows="2" placeholder="Full address"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Pick Location on Map (Optional)</label>
-            <div id="venue-map" style="height: 300px; width: 100%; border-radius: 8px; z-index: 1;"></div>
-            <small *ngIf="card.custom_venue_lat" style="color: green; margin-top: 0.5rem; display: block;">Location selected!</small>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Normal Templates</label>
-        <div class="template-selector">
-          <div *ngFor="let tmpl of normalTemplates" 
-               class="template-option" 
-               [class.active]="card.template_id === tmpl.id"
-               (click)="card.template_id = tmpl.id">
-            {{tmpl.name}}
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group premium-group">
-        <label>Premium Templates <span class="premium-badge">👑 Premium</span></label>
-        <div class="template-selector premium-selector">
-          <div *ngFor="let tmpl of premiumTemplates" 
-               class="template-option premium-option" 
-               [class.active]="card.template_id === tmpl.id"
-               (click)="card.template_id = tmpl.id">
-            {{tmpl.name}}
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Custom Message</label>
-        <textarea [(ngModel)]="card.message" rows="4" placeholder="Enter a custom invitation message..."></textarea>
-      </div>
-
-      <div class="form-group">
-        <label>Cover Photo (Optional)</label>
-        <input type="file" (change)="onFileSelected($event)" accept="image/*">
-      </div>
-
-      <div class="form-row">
-        <div class="form-group half">
-          <label>Primary Text Color</label>
-          <input type="color" [(ngModel)]="card.primary_color">
-        </div>
-        <div class="form-group half">
-          <label>Background Color</label>
-          <input type="color" [(ngModel)]="card.background_color">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Font Family</label>
-        <select [(ngModel)]="card.font_family">
-          <option *ngFor="let font of fonts" [value]="font.id">{{font.name}}</option>
-        </select>
-      </div>
-
-      <button class="btn-primary" (click)="generateCard()" [disabled]="loading">
-        <span *ngIf="loading">Generating...</span>
-        <span *ngIf="!loading">Generate Wedding Card</span>
+    <div class="rail-divider"></div>
+    <div class="rail-title">Color Themes</div>
+    <div class="swatch-grid">
+      <button
+        type="button"
+        class="swatch reset"
+        [class.active]="!selectedColorHex"
+        title="All colors"
+        (click)="selectedColorHex = null">
+        All
+      </button>
+      <button
+        type="button"
+        *ngFor="let s of colorSwatches"
+        class="swatch"
+        [style.background]="s.hex"
+        [class.active]="selectedColorHex === s.hex"
+        [title]="s.label"
+        (click)="selectedColorHex = selectedColorHex === s.hex ? null : s.hex">
       </button>
     </div>
 
-    <!-- Preview Section -->
-    <div class="preview-section card">
-      <h2>Live Preview</h2>
-      <div class="preview-box" [ngClass]="'preview-' + card.template_id" 
-           [ngStyle]="{'background-color': card.background_color, 'font-family': card.font_family}">
-        
-        <div *ngIf="previewImage" class="preview-image-container">
-          <img [src]="previewImage" alt="Cover Photo">
+    <div class="rail-divider"></div>
+    <div class="rail-title">Orientation</div>
+    <div class="orient-row">
+      <button type="button" class="orient-btn" [class.active]="orientation === 'portrait'" (click)="orientation = 'portrait'">
+        Portrait
+      </button>
+      <button type="button" class="orient-btn" [class.active]="orientation === 'landscape'" (click)="orientation = 'landscape'">
+        Landscape
+      </button>
+    </div>
+
+    <div class="rail-promo">
+      <strong>Make it truly yours</strong>
+      <small>Select any card to customize text, temple/floral motifs, venue, and colors.</small>
+      <button type="button" class="btn sm" (click)="startBlankCard()">Reset Studio</button>
+    </div>
+  </aside>
+
+  <!-- Center Illustrated Template Grid -->
+  <section class="gallery-pane">
+    <div class="gallery-grid">
+      <article
+        class="tpl-card"
+        *ngFor="let t of filteredTemplates"
+        [class.selected]="currentCard.template_id === t.id"
+        (click)="applyTemplate(t)">
+        <span class="prem-badge" *ngIf="t.isPremium">★ Premium</span>
+        <button
+          type="button"
+          class="fav-btn"
+          [class.saved]="favorites.has(t.id)"
+          [attr.aria-label]="'Save ' + t.name + ' to favorites'"
+          (click)="toggleFavorite(t, $event)">
+          {{ favorites.has(t.id) ? '♥' : '♡' }}
+        </button>
+
+        <app-wedding-card-preview
+          [card]="showcaseCardFor(t)"
+          [venueName]="t.sampleVenue"
+          [orientation]="orientation"
+          [compact]="true">
+        </app-wedding-card-preview>
+
+        <div class="tpl-meta">
+          <strong>{{ t.name }}</strong>
+          <span class="tag">{{ t.category }}</span>
+        </div>
+      </article>
+    </div>
+    <div class="card empty" *ngIf="filteredTemplates.length === 0">
+      No templates match that color and category filter.
+      <button type="button" class="btn ghost sm" (click)="selectedCategory = 'All Templates'; selectedColorHex = null">
+        Show all templates
+      </button>
+    </div>
+  </section>
+
+  <!-- Right Live Invitation Editor -->
+  <aside class="editor-pane card">
+    <div class="editor-top">
+      <span class="editor-heading">
+        Edit Invitation
+        <span class="prem-inline" *ngIf="activeTemplateIsPremium">★ Premium</span>
+      </span>
+      <button type="button" class="btn sm" [disabled]="saving" (click)="saveAndCopyLink()">
+        {{ saving ? 'Saving...' : 'Save Design' }}
+      </button>
+    </div>
+
+    <div class="editor-body">
+      <div class="preview-stage">
+        <div class="preview-wrap">
+          <app-wedding-card-preview
+            [card]="composedPreviewCard"
+            [venueName]="selectedVenueName"
+            [orientation]="orientation"
+            [zoom]="zoom">
+          </app-wedding-card-preview>
         </div>
 
-        <h3 [ngStyle]="{'color': card.primary_color}">{{ card.bride_name || 'Bride' }} & {{ card.groom_name || 'Groom' }}</h3>
-        <p class="date">{{ card.date ? (card.date | date:'medium') : 'Date & Time' }}</p>
-        <p class="message" [ngStyle]="{'color': card.primary_color}">{{ card.message }}</p>
-        <p class="venue">Venue ID: {{ card.venue || 'Not Selected' }}</p>
+        <div class="zoom-bar">
+          <button type="button" class="zoom-btn" (click)="adjustZoom(-10)" aria-label="Zoom out">−</button>
+          <span>{{ zoom }}%</span>
+          <button type="button" class="zoom-btn" (click)="adjustZoom(10)" aria-label="Zoom in">+</button>
+        </div>
+
+        <div class="tool-drawer" *ngIf="activeTool === 'text'">
+          <label>Header phrase</label>
+          <input type="text" [(ngModel)]="currentCard.bride_parents" placeholder="Together with their families" />
+          <div class="two">
+            <div><label>Bride</label><input type="text" [(ngModel)]="currentCard.bride_name" /></div>
+            <div><label>Groom</label><input type="text" [(ngModel)]="currentCard.groom_name" /></div>
+          </div>
+          <label>Message</label>
+          <textarea rows="2" [(ngModel)]="currentCard.message"></textarea>
+          <label class="ck">
+            <input type="checkbox" [(ngModel)]="currentCard.is_save_the_date" />
+            Mark as Save the Date card
+          </label>
+        </div>
+
+        <div class="tool-drawer" *ngIf="activeTool === 'venue'">
+          <div class="two">
+            <div><label>Wedding Date</label><input type="date" [(ngModel)]="currentCard.date" /></div>
+            <div><label>Ceremony Time</label><input type="time" [(ngModel)]="ceremonyTime" /></div>
+          </div>
+          <label>Saved Venue</label>
+          <select [(ngModel)]="currentCard.venue">
+            <option [ngValue]="null">Pick Anywhere in World / My Location</option>
+            <option *ngFor="let v of venues" [ngValue]="v.id">{{ v.name }}</option>
+          </select>
+          <label>My Location or Worldwide Venue Search</label>
+          <app-world-location-picker
+            [compact]="true"
+            placeholder="Search any city or venue worldwide..."
+            [selectedLabel]="currentCard.custom_venue_address || currentCard.custom_venue_name || ''"
+            (locationSelected)="onWorldVenueSelected($event)"
+            (locationCleared)="clearWorldVenue()">
+          </app-world-location-picker>
+          <label *ngIf="!currentCard.venue">Display Venue Label</label>
+          <input *ngIf="!currentCard.venue" type="text" [(ngModel)]="currentCard.custom_venue_name" placeholder="Kumarakom Resort, Kerala" />
+        </div>
+
+        <div class="tool-drawer" *ngIf="activeTool === 'colors'">
+          <div class="two">
+            <div><label>Text Ink</label><input type="color" [(ngModel)]="currentCard.primary_color" /></div>
+            <div><label>Card Canvas</label><input type="color" [(ngModel)]="currentCard.background_color" /></div>
+          </div>
+        </div>
+
+        <div class="tool-drawer" *ngIf="activeTool === 'elements'">
+          <label>Template Artwork Style</label>
+          <div class="chips" style="margin-top: 6px;">
+            <button
+              type="button"
+              class="chip"
+              *ngFor="let t of templates"
+              [attr.aria-pressed]="currentCard.template_id === t.id"
+              (click)="applyTemplate(t)">
+              {{ t.name }}
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-cta">
+          <button type="button" class="btn" (click)="downloadHd()">Download HD</button>
+          <button type="button" class="btn ghost" [disabled]="saving" (click)="saveAndCopyLink()">Share</button>
+        </div>
+        <a *ngIf="currentCard.id" [routerLink]="['/wedding-card', currentCard.id]" class="web-link">
+          Open public RSVP website &rarr;
+        </a>
       </div>
 
-      <div *ngIf="generatedLink" class="success-box">
-        <h3>Card Generated Successfully!</h3>
-        <p>Your public shareable link:</p>
-        <div class="link-box">
-          <input type="text" [value]="generatedLink" readonly>
-          <button (click)="copyLink()">Copy</button>
-        </div>
-        <div *ngIf="qrCodeUrl" class="qr-code-box">
-          <p>Scan to view invitation:</p>
-          <img [src]="qrCodeUrl" alt="QR Code">
-        </div>
-        <button class="btn-secondary" (click)="viewCard()">View Public Card</button>
+      <!-- Vertical Quick Tool Rail -->
+      <div class="tool-rail">
+        <button type="button" class="rail-icon" [class.active]="activeTool === 'text'" (click)="activeTool = 'text'">
+          <b>T</b><span>Text</span>
+        </button>
+        <button type="button" class="rail-icon" [class.active]="activeTool === 'venue'" (click)="activeTool = 'venue'">
+          <b>Date</b><span>Venue</span>
+        </button>
+        <button type="button" class="rail-icon" [class.active]="activeTool === 'colors'" (click)="activeTool = 'colors'">
+          <b>Ink</b><span>Colors</span>
+        </button>
+        <button type="button" class="rail-icon" [class.active]="activeTool === 'elements'" (click)="activeTool = 'elements'">
+          <b>Art</b><span>Motifs</span>
+        </button>
       </div>
     </div>
+  </aside>
+</div>
+
+<!-- MY SAVED DESIGNS TAB -->
+<div class="designs-grid" *ngIf="activeTab === 'designs'">
+  <div class="card empty" *ngIf="savedCards.length === 0">
+    You have not saved any wedding invitations yet. Choose a template in Create Invitation and click Save Design!
+  </div>
+  <div class="card design-item" *ngFor="let c of savedCards">
+    <app-wedding-card-preview
+      [card]="c"
+      [venueName]="c.venue_details?.name || c.custom_venue_name || 'Wedding Venue'"
+      [compact]="true">
+    </app-wedding-card-preview>
+    <div class="acts" style="margin-top: 10px;">
+      <button type="button" class="btn sm" (click)="loadCardIntoEditor(c)">Edit</button>
+      <a [routerLink]="['/wedding-card', c.id]" class="btn ghost sm">Open Website</a>
+    </div>
+  </div>
+</div>
+
+<!-- GUEST LIST & QR CHECK-IN TAB -->
+<div class="card scroll" *ngIf="activeTab === 'guests'">
+  <div class="chips" style="margin: 0 0 10px;">
+    <h2 style="margin: 0;">Guest list &amp; QR check-in</h2>
+    <span class="tag ok">{{ attendingCount }} attending · {{ totalGuestCount }} guests</span>
+    <span class="tag">{{ declinedCount }} declined</span>
+    <span class="tag">{{ pendingCount }} pending</span>
+    <span class="gap"></span>
+    <button type="button" class="btn ghost sm" (click)="remindPending()">Remind pending</button>
+    <button type="button" class="btn ghost sm" (click)="copyCsv()">Copy as CSV</button>
+  </div>
+
+  <table>
+    <tr><th>Guest</th><th>Side</th><th>Response</th><th>Guests</th><th>Pass Code</th><th>Dietary</th></tr>
+    <tr *ngFor="let r of rsvps">
+      <td>{{ r.guest_name }}</td>
+      <td>{{ r.side || 'Guest' }}</td>
+      <td>
+        <span *ngIf="r.is_attending">Attending</span>
+        <span *ngIf="!r.is_attending && r.response_status !== 'PENDING'">Declined</span>
+        <span class="tag" *ngIf="r.response_status === 'PENDING'">Pending</span>
+      </td>
+      <td>{{ r.guest_count || 0 }}</td>
+      <td>
+        <code>{{ r.check_in_code }}</code>
+        <span class="tag ok" *ngIf="r.checked_in" style="margin-left: 4px;">Checked in</span>
+      </td>
+      <td>{{ r.dietary_restrictions || '—' }}</td>
+    </tr>
+  </table>
+
+  <div class="acts" style="margin-top: 12px;">
+    <input type="text" [(ngModel)]="newGuestName" placeholder="Guest or household" style="flex: 1;" />
+    <select [(ngModel)]="newGuestSide" style="width: auto;">
+      <option value="Bride">Bride</option>
+      <option value="Groom">Groom</option>
+    </select>
+    <button type="button" class="btn sm" (click)="addGuest()">Add guest</button>
+    <span class="gap"></span>
+    <input type="text" [(ngModel)]="checkinCode" placeholder="QR / Pass code" style="width: 150px;" />
+    <button type="button" class="btn ghost sm" (click)="checkinGuest()">Check in guest</button>
   </div>
 </div>

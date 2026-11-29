@@ -1,100 +1,122 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../services/auth/auth';
-import { API_BASE } from '../../constants';
 
 @Component({
   selector: 'app-navbar',
+  standalone: true,
   imports: [RouterModule, CommonModule],
   templateUrl: './navbar.html',
   styleUrl: './navbar.css',
 })
 export class NavbarComponent implements OnInit {
   currentUser$: Observable<any>;
-  isScrolled = false;
+  currency$: Observable<'$' | '₹'>;
   notifications: any[] = [];
   unreadCount = 0;
   isNotificationsOpen = false;
-  isMobileMenuOpen = false;
+  roleLabels: Record<string, string> = {
+    USER: 'Couple',
+    CLIENT: 'Vendor',
+    ADMIN: 'Admin'
+  };
+
+  themes = [
+    { name: 'rose', color: '#7B5C8E' },
+    { name: 'ocean', color: '#2F5A8F' },
+    { name: 'emerald', color: '#2E7D5B' },
+    { name: 'ruby', color: '#A63A50' },
+  ];
 
   constructor(public authService: AuthService, private router: Router) {
     this.currentUser$ = this.authService.currentUser$;
-  }
-
-  @HostListener('window:scroll')
-  onScroll() {
-    this.isScrolled = window.scrollY > 20;
+    this.currency$ = this.authService.currency$;
   }
 
   ngOnInit() {
     this.currentUser$.subscribe(user => {
-      if (user && (user.role === 'CLIENT' || user.role === 'ADMIN')) {
+      if (user) {
         this.fetchNotifications();
+      } else {
+        this.notifications = [];
+        this.unreadCount = 0;
       }
     });
   }
 
   fetchNotifications() {
-    this.authService.getNotifications().subscribe(data => {
-      this.notifications = data;
-      this.unreadCount = this.notifications.filter(n => !n.is_read).length;
+    this.authService.getNotifications().subscribe({
+      next: (data) => {
+        this.notifications = data;
+        this.unreadCount = data.filter(n => !n.is_read).length;
+      },
+      error: () => {}
     });
+  }
+
+  setTheme(themeName: string, user: any) {
+    if (user) {
+      this.authService.updateThemePreferences(
+        themeName,
+        !!user.is_dark_mode,
+        user.theme_font || 'classic',
+        user.theme_look || 'elegant',
+        user.background_effect || 'none'
+      ).subscribe();
+    } else {
+      this.authService.applyThemeToDocument(themeName, document.documentElement.dataset['mode'] === 'dark');
+    }
+  }
+
+  toggleMode(user: any) {
+    if (user) {
+      this.authService.updateThemePreferences(
+        user.theme_color || 'rose',
+        !user.is_dark_mode,
+        user.theme_font || 'classic',
+        user.theme_look || 'elegant',
+        user.background_effect || 'none'
+      ).subscribe();
+    } else {
+      const nextDark = document.documentElement.dataset['mode'] !== 'dark';
+      this.authService.applyThemeToDocument(document.documentElement.dataset['theme'] || 'rose', nextDark);
+    }
   }
 
   toggleNotifications() {
     this.isNotificationsOpen = !this.isNotificationsOpen;
+    if (this.isNotificationsOpen) {
+      this.fetchNotifications();
+    }
   }
 
-  markAsRead(notification: any) {
-    if (!notification.is_read) {
-      this.authService.markNotificationAsRead(notification.id).subscribe(() => {
-        notification.is_read = true;
+  markAsRead(notif: any) {
+    if (!notif.is_read) {
+      this.authService.markNotificationAsRead(notif.id).subscribe(() => {
+        notif.is_read = true;
         this.unreadCount = Math.max(0, this.unreadCount - 1);
       });
     }
-    if (notification.link) {
-      this.router.navigateByUrl(notification.link);
+    if (notif.link) {
+      this.router.navigateByUrl(notif.link);
       this.isNotificationsOpen = false;
-      this.isMobileMenuOpen = false;
     }
   }
 
-  toggleMobileMenu() {
-    this.isMobileMenuOpen = !this.isMobileMenuOpen;
-  }
-
-  closeMobileMenu() {
-    this.isMobileMenuOpen = false;
-  }
-
-  logout() {
-    this.authService.logout().subscribe(() => {
-      this.router.navigate(['/login']);
+  clearAll() {
+    this.authService.clearAllNotifications().subscribe(() => {
+      this.notifications = [];
+      this.unreadCount = 0;
+      this.isNotificationsOpen = false;
     });
   }
 
-  onFileSelected(event: any) {
-    const file: File = event.target.files[0];
-    if (file) {
-      this.authService.updateProfilePicture(file).subscribe({
-        next: (user) => {
-          event.target.value = '';
-        },
-        error: (err) => console.error('Failed to update profile picture', err)
-      });
-    }
-  }
-
-  getProfilePicUrl(url: string | null): string {
-    if (!url) return '';
-    if (url.startsWith('http')) return url;
-    return `${API_BASE}${url}`;
-  }
-
-  toggleDarkModeDirect(user: any) {
-    if (!user) return;
-    this.authService.updateThemePreferences(user.theme_color, !user.is_dark_mode, user.theme_font, user.theme_look, user.background_effect).subscribe();
+  logout() {
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: () => this.router.navigate(['/login'])
+    });
   }
 }

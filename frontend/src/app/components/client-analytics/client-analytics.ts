@@ -1,139 +1,118 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BaseChartDirective } from 'ng2-charts';
+import { FormsModule } from '@angular/forms';
 import { EventService } from '../../services/event/event';
-import { ChartConfiguration } from 'chart.js';
-import { RouterModule } from '@angular/router';
+import { AuthService } from '../../services/auth/auth';
+import { ToastService } from '../../services/toast/toast';
 
 @Component({
   selector: 'app-client-analytics',
   standalone: true,
-  imports: [CommonModule, BaseChartDirective, RouterModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './client-analytics.html',
-  styleUrl: './client-analytics.css',
+  styleUrl: './client-analytics.css'
 })
 export class ClientAnalyticsComponent implements OnInit {
-  managedEvents: any[] = [];
+  events: any[] = [];
+  enquiries: any[] = [];
   bookings: any[] = [];
+  stages = ['PENDING', 'ACCEPTED', 'QUOTE', 'CONFIRMED', 'COMPLETED'];
 
-  // Chart configs
-  public chartOptions: ChartConfiguration<'bar'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: {
-      duration: 2000,
-      easing: 'easeOutQuart'
-    },
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { grid: { color: 'rgba(44,24,16,0.05)' }, ticks: { color: '#8C7B72' } },
-      y: { grid: { color: 'rgba(44,24,16,0.05)' }, ticks: { color: '#8C7B72' } }
-    }
-  };
+  // GST Invoice Modal
+  activeBooking: any = null;
+  gstin = '';
+  sacCode = '';
+  gstRate = 18;
+  placeOfSupply = 'Kerala';
+  invError = '';
 
-  public donutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '70%',
-    animation: {
-      duration: 2500,
-      easing: 'easeOutExpo',
-      animateScale: true,
-      animateRotate: true
-    },
-    plugins: { 
-      legend: { position: 'right', labels: { color: '#8C7B72', font: { family: 'Lora' } } } 
-    }
-  };
-  
-  public eventChartData: ChartConfiguration<'bar'>['data'] = {
-    labels: [],
-    datasets: [{ data: [], label: 'Tickets Sold', backgroundColor: '#AEC6CF', borderRadius: 6, maxBarThickness: 25 }]
-  };
-
-  public venueChartData: ChartConfiguration<'bar'>['data'] = {
-    labels: [],
-    datasets: [{ data: [], label: 'Bookings by Venue', backgroundColor: '#CBAACB', borderRadius: 6, maxBarThickness: 25 }]
-  };
-
-  public revenueByEventChartData: ChartConfiguration<'doughnut'>['data'] = {
-    labels: [],
-    datasets: [{ data: [], label: 'Revenue ($)', backgroundColor: ['#AEC6CF', '#CBAACB', '#B0E0E6', '#E6E6FA', '#D8BFD8', '#F5E6E6', '#E8DCC4'], hoverOffset: 8, borderWidth: 2, borderColor: '#fff' }]
-  };
-
-  public revenueByVenueChartData: ChartConfiguration<'doughnut'>['data'] = {
-    labels: [],
-    datasets: [{ data: [], label: 'Revenue ($)', backgroundColor: ['#CBAACB', '#AEC6CF', '#D8BFD8', '#B0E0E6', '#E6E6FA', '#F5E6E6', '#E8DCC4'], hoverOffset: 8, borderWidth: 2, borderColor: '#fff' }]
-  };
-
-  constructor(private eventService: EventService, private cdr: ChangeDetectorRef) {}
+  constructor(
+    private eventService: EventService,
+    public authService: AuthService,
+    private toast: ToastService
+  ) {}
 
   ngOnInit() {
     this.loadData();
   }
 
   loadData() {
-    this.eventService.getEvents(undefined, 'me').subscribe(events => {
-      this.managedEvents = events.map(e => ({ ...e, ticketsSold: 0, revenue: 0 }));
-      this.loadBookings();
-    });
+    this.eventService.getEvents(undefined, 'me').subscribe(e => this.events = e);
+    this.eventService.getEnquiries().subscribe(e => this.enquiries = e);
+    this.eventService.getClientBookings().subscribe(b => this.bookings = b);
   }
 
-  loadBookings() {
-    this.eventService.getClientBookings().subscribe(b => {
-      this.bookings = b;
-      this.calculateStats();
-    });
+  get activeBookings(): any[] {
+    return this.bookings.filter(b => b.status !== 'CANCELLED');
   }
 
-  calculateStats() {
-    const eventStats: any = {};
-    const venueStats: any = {};
+  get totalRevenue(): number {
+    return this.activeBookings.reduce((sum, b) => sum + Number(b.amount || b.event_details?.price || 0), 0);
+  }
 
-    this.bookings.forEach(booking => {
-      const eventId = booking.event;
-      const venueName = booking.event_details.venue_details.name;
-      const tickets = booking.tickets;
-      const rev = tickets * parseFloat(booking.event_details.price);
+  get conversionRate(): number {
+    if (!this.enquiries.length) return 0;
+    const won = this.enquiries.filter(e => e.status === 'CONFIRMED' || e.status === 'COMPLETED').length;
+    return Math.round((won / this.enquiries.length) * 100);
+  }
 
-      if (!eventStats[eventId]) eventStats[eventId] = { tickets: 0, revenue: 0 };
-      eventStats[eventId].tickets += tickets;
-      eventStats[eventId].revenue += rev;
+  stageCount(st: string): number {
+    return this.enquiries.filter(e => e.status === st).length;
+  }
 
-      if (!venueStats[venueName]) venueStats[venueName] = { tickets: 0, revenue: 0 };
-      venueStats[venueName].tickets += tickets;
-      venueStats[venueName].revenue += rev;
-    });
+  barWidth(count: number, scale: number): number {
+    return count ? Math.min(100, count * scale) : 3;
+  }
 
-    this.managedEvents.forEach(e => {
-      if (eventStats[e.id]) {
-        e.ticketsSold = eventStats[e.id].tickets;
-        e.revenue = eventStats[e.id].revenue;
+  openInvoice(b: any) {
+    this.activeBooking = b;
+    this.invError = '';
+    const inv = b.invoice;
+    const userVer = this.authService.getCurrentUser()?.verification;
+    this.gstin = inv?.gstin || userVer?.gstin || '';
+    this.sacCode = inv?.sac_code || '';
+    this.gstRate = inv?.gst_rate ?? 18;
+    this.placeOfSupply = inv?.place_of_supply || 'Kerala';
+  }
+
+  get taxableInr(): number {
+    const usd = Number(this.activeBooking?.amount || this.activeBooking?.event_details?.price || 0);
+    return Math.round(usd * 83);
+  }
+
+  get gstInr(): number {
+    return Math.round(this.taxableInr * (this.gstRate / 100));
+  }
+
+  get isIntraState(): boolean {
+    const stateMap: Record<string, string> = { '32': 'Kerala', '29': 'Karnataka', '33': 'Tamil Nadu', '27': 'Maharashtra' };
+    const sellerState = stateMap[this.gstin.slice(0, 2)] || 'Kerala';
+    return sellerState === this.placeOfSupply;
+  }
+
+  saveInvoice() {
+    this.invError = '';
+    this.eventService.saveInvoice({
+      booking: this.activeBooking.id,
+      gstin: this.gstin.trim().toUpperCase(),
+      sac_code: this.sacCode.trim(),
+      gst_rate: Number(this.gstRate),
+      place_of_supply: this.placeOfSupply
+    }).subscribe({
+      next: (inv) => {
+        this.activeBooking.invoice = inv;
+        this.activeBooking = null;
+        this.toast.show(`Invoice ${inv.invoice_number} sent`);
+      },
+      error: (err) => {
+        this.invError = err.error?.error || 'Could not save invoice.';
       }
     });
+  }
 
-    this.eventChartData = {
-      labels: this.managedEvents.map(e => e.title),
-      datasets: [{ data: this.managedEvents.map(e => e.ticketsSold), label: 'Tickets Sold', backgroundColor: '#AEC6CF', borderRadius: 6 }]
-    };
-
-    this.venueChartData = {
-      labels: Object.keys(venueStats),
-      datasets: [{ data: Object.keys(venueStats).map(k => venueStats[k].tickets), label: 'Bookings by Venue', backgroundColor: '#CBAACB', borderRadius: 6 }]
-    };
-
-    this.revenueByEventChartData = {
-      labels: this.managedEvents.map(e => e.title),
-      datasets: [{ data: this.managedEvents.map(e => e.revenue), label: 'Revenue ($)', backgroundColor: ['#AEC6CF', '#CBAACB', '#B0E0E6', '#E6E6FA', '#D8BFD8', '#F5E6E6', '#E8DCC4'] }]
-    };
-
-    this.revenueByVenueChartData = {
-      labels: Object.keys(venueStats),
-      datasets: [{ data: Object.keys(venueStats).map(k => venueStats[k].revenue), label: 'Revenue ($)', backgroundColor: ['#CBAACB', '#AEC6CF', '#D8BFD8', '#B0E0E6', '#E6E6FA', '#F5E6E6', '#E8DCC4'] }]
-    };
-    
-    if (this.cdr) {
-      this.cdr.detectChanges();
-    }
+  copyInvoiceText() {
+    const txt = `Invoice ${this.activeBooking?.invoice?.invoice_number || '(draft)'}\n${this.activeBooking?.event_details?.title}\nTaxable value: INR ${this.taxableInr}\nGST ${this.gstRate}%: INR ${this.gstInr}\nTotal: INR ${this.taxableInr + this.gstInr}`;
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    this.toast.show('Invoice text copied');
   }
 }

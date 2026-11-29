@@ -33,9 +33,9 @@ export class PilgrimageComponent implements OnInit {
   }
 
   loadTours() {
-    this.http.get(`${API_BASE}/tours/tours/`).subscribe({
+    this.http.get(`${API_BASE}/api/tours/tours/`).subscribe({
       next: (data: any) => {
-        this.tours = data;
+        this.tours = Array.isArray(data) ? data : (data?.results ?? []);
       },
       error: (err) => console.error('Failed to load tours', err)
     });

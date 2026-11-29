@@ -1,79 +1,726 @@
-<div class="dashboard-container">
-  <div class="dashboard-header">
-    <h1>Event Planning Dashboard</h1>
-    <p>Track your milestones, checklists, and vendor inquiries all in one place.</p>
+<!-- Top Wedding Planning Hero Header -->
+<div class="plan-hero card" *ngIf="overview?.workspace as ws">
+  <div class="hero-main">
+    <div>
+      <span class="pill-role">{{ ws.my_role }} Workspace</span>
+      <h1>{{ ws.couple_names || 'Wedding Planning Hub' }}</h1>
+      <p class="hero-meta">
+        <span>{{ ws.wedding_date ? formatLocalDate(ws.wedding_date) : 'Set your wedding date' }}</span>
+        <span *ngIf="ws.wedding_location"> · {{ ws.wedding_location }}</span>
+        <span class="countdown-pill" *ngIf="ws.countdown_days !== null && ws.countdown_days !== undefined">
+          {{ ws.countdown_days >= 0 ? ws.countdown_days + ' days to go' : 'Celebrated!' }}
+        </span>
+      </p>
+    </div>
+
+    <div class="quick-actions">
+      <button type="button" class="btn sm" (click)="activeTab = 'checklists'">+ Add Task</button>
+      <button type="button" class="btn ghost sm" (click)="activeTab = 'events'">+ Ceremony</button>
+      <a routerLink="/" class="btn ghost sm">+ Find Vendor</a>
+      <a routerLink="/budget" class="btn ghost sm">Budget &rarr;</a>
+    </div>
   </div>
 
-  <div class="dashboard-grid">
-    <!-- Checklist Section -->
-    <div class="dashboard-card checklist-card">
-      <h2><i class="fas fa-tasks"></i> Planning Checklists</h2>
-      <div class="add-section">
-        <input type="text" [(ngModel)]="newChecklistTitle" placeholder="New checklist (e.g. Wedding)">
-        <button class="btn-primary" (click)="createChecklist()">✓</button>
-      </div>
+  <!-- Module Navigation Tabs -->
+  <nav class="plan-tabs" aria-label="Planning sections">
+    <button type="button" class="ptab" [class.active]="activeTab === 'overview'" (click)="activeTab = 'overview'">Overview</button>
+    <button type="button" class="ptab" [class.active]="activeTab === 'checklists'" (click)="activeTab = 'checklists'">
+      Checklists ({{ overview?.tasks?.remaining ?? 0 }})
+    </button>
+    <button type="button" class="ptab" [class.active]="activeTab === 'timeline'" (click)="activeTab = 'timeline'">Timeline &amp; Calendar</button>
+    <button type="button" class="ptab" [class.active]="activeTab === 'vendors'" (click)="activeTab = 'vendors'">
+      Vendors &amp; Quotes ({{ inquiries.length }})
+    </button>
+    <button type="button" class="ptab" [class.active]="activeTab === 'events'" (click)="activeTab = 'events'">
+      Ceremonies ({{ ceremonies.length }})
+    </button>
+    <button type="button" class="ptab" [class.active]="activeTab === 'documents'" (click)="activeTab = 'documents'">
+      Documents ({{ documents.length }})
+    </button>
+    <button type="button" class="ptab" [class.active]="activeTab === 'family'" (click)="activeTab = 'family'">
+      Family ({{ overview?.collaborators_count ?? 1 }})
+    </button>
+  </nav>
+</div>
 
-      <div class="checklist-list" *ngFor="let list of checklists">
-        <h3>{{ list.title }}</h3>
-        
-        <div class="checklist-item" *ngFor="let item of list.items">
-          <input type="checkbox" [checked]="item.is_completed" (change)="toggleChecklistItem(item)">
-          <span [class.completed]="item.is_completed">{{ item.title }}</span>
-        </div>
-        
-        <div class="add-item">
-          <input type="text" #newItemInput placeholder="Add item...">
-          <button class="btn-secondary" (click)="addChecklistItem(list, newItemInput.value); newItemInput.value=''">✓</button>
-        </div>
+<!-- ======================= TAB 1: OVERVIEW ======================= -->
+<ng-container *ngIf="activeTab === 'overview' && overview">
+  <div class="grid kpi-grid">
+    <div class="card kpi-card">
+      <span class="kpi-label">Overall Completion</span>
+      <div class="kpi-val">{{ overview.tasks.completion_pct }}%</div>
+      <div class="prog-track"><div class="prog-fill" [style.width.%]="overview.tasks.completion_pct"></div></div>
+      <small>{{ overview.tasks.completed }} done · {{ overview.tasks.remaining }} remaining</small>
+    </div>
+
+    <div class="card kpi-card">
+      <span class="kpi-label">Budget Commitment</span>
+      <div class="kpi-val">{{ authService.formatMoney(overview.budget.committed) }}</div>
+      <small>of {{ authService.formatMoney(overview.budget.planned) }} planned · {{ authService.formatMoney(overview.budget.paid) }} paid</small>
+    </div>
+
+    <div class="card kpi-card">
+      <span class="kpi-label">Vendors &amp; Bookings</span>
+      <div class="kpi-val">{{ overview.vendors.confirmed_bookings }}</div>
+      <small>{{ overview.vendors.quoted_count }} quotes pending · {{ overview.vendors.saved_count }} saved</small>
+    </div>
+
+    <div class="card kpi-card">
+      <span class="kpi-label">Guests &amp; Seating</span>
+      <div class="kpi-val">{{ overview.guests.attending_guests }}</div>
+      <small>{{ overview.guests.seated_guests }} seated · {{ ceremonies.length }} ceremony events</small>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top: 14px;">
+    <!-- Today's Priorities -->
+    <div class="card">
+      <div class="sec-head">
+        <h2>Today's priorities</h2>
+        <span class="tag bad" *ngIf="overview.tasks.overdue > 0">{{ overview.tasks.overdue }} overdue</span>
       </div>
-      <div class="empty-state" *ngIf="checklists.length === 0">
-        No checklists created yet.
+      <div *ngIf="overview.tasks.todays_priorities.length === 0" class="empty">
+        No open tasks yet. Jump to Checklists to create tasks or seed starter lists.
+      </div>
+      <div class="prio-row" *ngFor="let p of overview.tasks.todays_priorities">
+        <div>
+          <strong>{{ p.title }}</strong>
+          <div class="muted-sm">
+            <span class="tag" [class.bad]="p.priority === 'HIGH'">{{ p.priority }}</span>
+            <span *ngIf="p.due_date"> · {{ formatLocalDate(p.due_date) }}</span>
+            <span *ngIf="p.assignee_name"> · {{ p.assignee_name }}</span>
+          </div>
+        </div>
+        <button type="button" class="btn ghost sm" (click)="activeTab = 'checklists'">Open</button>
       </div>
     </div>
 
-    <!-- Timeline Section -->
-    <div class="dashboard-card timeline-card">
-      <h2><i class="fas fa-calendar-alt"></i> Timeline Planner</h2>
-      <div class="add-section">
-        <input type="text" [(ngModel)]="newMilestoneTitle" placeholder="Milestone (e.g. Book Venue)">
-        <input type="date" [(ngModel)]="newMilestoneDate">
-        <button class="btn-primary" (click)="createMilestone()">✓</button>
+    <!-- Upcoming Deadlines & Connected Modules -->
+    <div class="stack">
+      <div class="card">
+        <div class="sec-head">
+          <h2>Upcoming deadlines</h2>
+          <button type="button" class="btn ghost sm" (click)="activeTab = 'timeline'">View calendar</button>
+        </div>
+        <div *ngIf="overview.timeline.upcoming_deadlines.length === 0" class="empty">No upcoming milestones.</div>
+        <div class="prio-row" *ngFor="let d of overview.timeline.upcoming_deadlines">
+          <span><strong>{{ d.title }}</strong> <small class="tag">{{ d.category }}</small></span>
+          <span class="tag" [class.bad]="d.due_date < today" [class.ok]="d.due_date >= today">
+            {{ formatLocalDate(d.due_date) }} ({{ daysDeltaLabel(d.due_date) }})
+          </span>
+        </div>
       </div>
 
-      <div class="milestone-list">
-        <div class="milestone-item" *ngFor="let m of milestones">
-          <input type="checkbox" [checked]="m.is_completed" (change)="toggleMilestone(m)">
-          <div class="milestone-info" [class.completed]="m.is_completed">
-            <strong>{{ m.title }}</strong>
-            <small *ngIf="m.due_date">{{ m.due_date | date }}</small>
+      <div class="card">
+        <h2>Connected modules</h2>
+        <div class="chips" style="margin-top: 10px; margin-bottom: 0;">
+          <a routerLink="/budget" class="chip">Budget tracker</a>
+          <a routerLink="/wedding-card/generate" class="chip">Guests &amp; cards</a>
+          <a routerLink="/seating" class="chip">Seating planner</a>
+          <a routerLink="/saved" class="chip">Saved vendors</a>
+          <a routerLink="/messages" class="chip">Vendor messages</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="card" style="margin-top: 14px;">
+    <h2>Recent planning activity</h2>
+    <div *ngIf="overview.recent_activity.length === 0" class="empty">Activity appears as you and collaborators plan.</div>
+    <div class="act-line" *ngFor="let a of overview.recent_activity">
+      <span><b>{{ a.actor_name }}</b> · {{ a.action }}</span>
+      <small class="muted-sm">{{ a.created_at | date:'short' }}</small>
+    </div>
+  </div>
+</ng-container>
+
+<!-- ======================= TAB 2: CHECKLIST MANAGER ======================= -->
+<ng-container *ngIf="activeTab === 'checklists'">
+  <div class="card" style="margin-bottom: 14px;">
+    <div class="sec-head">
+      <h2>Checklist manager</h2>
+      <button type="button" class="btn ghost sm" (click)="seedDefaults()">Seed Default Categories</button>
+    </div>
+
+    <!-- Add Category -->
+    <div class="acts" style="margin: 10px 0;">
+      <input type="text" [(ngModel)]="newChecklistTitle" placeholder="New category or list name..." style="flex: 1 1 200px;" />
+      <select [(ngModel)]="newChecklistCategory" style="width: auto;">
+        <option *ngFor="let cat of checklistCategories" [value]="cat">{{ cat }}</option>
+      </select>
+      <select [(ngModel)]="newChecklistCeremony" style="width: auto;">
+        <option [ngValue]="null">General Wedding</option>
+        <option *ngFor="let c of ceremonies" [ngValue]="c.id">{{ c.title }}</option>
+      </select>
+      <button type="button" class="btn sm" (click)="createChecklist()">Create List</button>
+    </div>
+
+    <!-- Add Detailed Task -->
+    <div class="add-task-box" *ngIf="checklists.length > 0">
+      <div class="task-form-grid">
+        <select [(ngModel)]="newTaskChecklistId">
+          <option *ngFor="let cl of checklists" [ngValue]="cl.id">{{ cl.title }} ({{ cl.category || 'General' }})</option>
+        </select>
+        <input type="text" [(ngModel)]="newTaskTitle" placeholder="Task title (e.g., Finalize florist)" />
+        <input type="date" [(ngModel)]="newTaskDue" />
+        <select [(ngModel)]="newTaskPriority">
+          <option value="HIGH">High Priority</option>
+          <option value="MEDIUM">Medium Priority</option>
+          <option value="LOW">Low Priority</option>
+        </select>
+        <input type="text" [(ngModel)]="newTaskAssignee" placeholder="Assignee (e.g., Couple, Mom, Planner)" />
+        <select [(ngModel)]="newTaskCeremony">
+          <option [ngValue]="null">Any Ceremony</option>
+          <option *ngFor="let c of ceremonies" [ngValue]="c.id">{{ c.title }}</option>
+        </select>
+      </div>
+      <div class="acts" style="margin-top: 8px;">
+        <input type="text" [(ngModel)]="newTaskDesc" placeholder="Description or notes (optional)" style="flex: 1;" />
+        <button type="button" class="btn sm" (click)="addTask()">Add Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filters + Bulk Actions -->
+  <div class="card" style="margin-bottom: 14px;">
+    <div class="filter-bar">
+      <input type="search" [(ngModel)]="taskSearch" placeholder="Search tasks, notes, assignee..." style="flex: 1 1 200px;" />
+      <select [(ngModel)]="taskStatusFilter" style="width: auto;">
+        <option value="all">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="completed">Completed</option>
+        <option value="overdue">Overdue</option>
+      </select>
+      <select [(ngModel)]="taskPriorityFilter" style="width: auto;">
+        <option value="ALL">All priorities</option>
+        <option value="HIGH">High</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="LOW">Low</option>
+      </select>
+      <select [(ngModel)]="taskCategoryFilter" style="width: auto;">
+        <option value="ALL">All categories</option>
+        <option *ngFor="let cat of checklistCategories" [value]="cat">{{ cat }}</option>
+      </select>
+      <input type="text" [(ngModel)]="taskAssigneeFilter" placeholder="Filter assignee..." style="width: 140px;" />
+    </div>
+
+    <div class="acts" *ngIf="selectedTaskIds.size > 0" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+      <b>{{ selectedTaskIds.size }} selected:</b>
+      <button type="button" class="btn sm" (click)="runBulkAction('complete')">Mark Complete</button>
+      <button type="button" class="btn ghost sm" (click)="runBulkAction('reopen')">Reopen</button>
+      <button type="button" class="btn ghost sm" (click)="runBulkAction('priority', 'HIGH')">Set High Priority</button>
+      <button type="button" class="btn danger sm" (click)="runBulkAction('delete')">Delete Selected</button>
+    </div>
+  </div>
+
+  <!-- Task List -->
+  <div class="card">
+    <div *ngIf="filteredTasks.length === 0" class="empty">No tasks match your filters. Seed starter checklists or add a task above.</div>
+    <div class="task-row" *ngFor="let t of filteredTasks">
+      <div class="task-main">
+        <input type="checkbox" [checked]="t.id ? selectedTaskIds.has(t.id) : false" (change)="toggleTaskSelection(t.id)" aria-label="Select task" />
+        <button type="button" class="done-toggle" [class.checked]="t.is_completed" (click)="toggleTaskDone(t)" [attr.aria-label]="'Toggle ' + t.title">
+          {{ t.is_completed ? '✓' : '' }}
+        </button>
+
+        <div class="task-info">
+          <div class="task-title-line">
+            <strong [style.textDecoration]="t.is_completed ? 'line-through' : 'none'">{{ t.title }}</strong>
+            <span class="tag" [class.bad]="t.priority === 'HIGH'" [class.ok]="t.priority === 'LOW'">{{ t.priority || 'MEDIUM' }}</span>
+            <span class="tag">{{ t.category }}</span>
+            <span class="tag" *ngIf="t.ceremony_title">{{ t.ceremony_title }}</span>
+            <span class="tag bad" *ngIf="!t.is_completed && t.due_date && t.due_date < today">Overdue</span>
+          </div>
+          <small class="muted-sm">
+            <span *ngIf="t.due_date">Due {{ formatLocalDate(t.due_date) }}</span>
+            <span *ngIf="t.assignee_name"> · Assigned: {{ t.assignee_name }}</span>
+            <span *ngIf="t.subtasks?.length"> · {{ t.subtasks?.length }} subtasks</span>
+          </small>
+        </div>
+
+        <div class="task-btns">
+          <button type="button" class="btn ghost sm" (click)="moveTask(t, -1)" title="Move up">&uarr;</button>
+          <button type="button" class="btn ghost sm" (click)="moveTask(t, 1)" title="Move down">&darr;</button>
+          <button type="button" class="btn ghost sm" (click)="toggleExpandTask(t)">
+            {{ expandedTaskId === t.id ? 'Close' : 'Details' }}
+          </button>
+          <button type="button" class="btn danger sm" (click)="deleteTask(t)">&times;</button>
+        </div>
+      </div>
+
+      <!-- Inline Task Details, Subtasks & Comments -->
+      <div class="task-drawer" *ngIf="expandedTaskId === t.id">
+        <div class="task-form-grid">
+          <input type="text" [(ngModel)]="t.title" placeholder="Task title" />
+          <input type="date" [(ngModel)]="t.due_date" />
+          <select [(ngModel)]="t.priority">
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+          <input type="text" [(ngModel)]="t.assignee_name" placeholder="Assignee" />
+        </div>
+        <textarea rows="2" [(ngModel)]="t.description" placeholder="Task notes & details" style="margin-top: 6px;"></textarea>
+        <div class="acts" style="margin-top: 6px;">
+          <button type="button" class="btn sm" (click)="saveTaskEdits(t)">Save changes</button>
+        </div>
+
+        <div class="two" style="margin-top: 10px;">
+          <div>
+            <b>Subtasks</b>
+            <label class="ck" *ngFor="let st of t.subtasks || []">
+              <input type="checkbox" [checked]="st.is_completed" (change)="toggleSubtask(t, st.id)" />
+              <span [style.textDecoration]="st.is_completed ? 'line-through' : 'none'">{{ st.title }}</span>
+            </label>
+            <div class="acts" style="margin-top: 4px;">
+              <input type="text" [(ngModel)]="newSubtaskTitle" placeholder="New subtask..." style="flex: 1;" />
+              <button type="button" class="btn ghost sm" (click)="addSubtask(t)">Add</button>
+            </div>
+          </div>
+
+          <div>
+            <b>Comments</b>
+            <div class="act-line" *ngFor="let cm of taskComments[t.id!] || []">
+              <span><b>{{ cm.author_name }}:</b> {{ cm.body }}</span>
+            </div>
+            <div class="acts" style="margin-top: 4px;">
+              <input type="text" [(ngModel)]="newTaskComment[t.id!]" placeholder="Comment..." style="flex: 1;" />
+              <button type="button" class="btn ghost sm" (click)="postTaskComment(t)">Post</button>
+            </div>
           </div>
         </div>
       </div>
-      <div class="empty-state" *ngIf="milestones.length === 0">
-        No milestones added yet.
+    </div>
+  </div>
+</ng-container>
+
+<!-- ======================= TAB 3: WEDDING TIMELINE ======================= -->
+<ng-container *ngIf="activeTab === 'timeline'">
+  <div class="card" style="margin-bottom: 14px;">
+    <div class="sec-head">
+      <h2>Wedding timeline</h2>
+      <div class="acts">
+        <button type="button" class="chip" [attr.aria-pressed]="timelineView === 'chronological'" (click)="timelineView = 'chronological'">Chronological</button>
+        <button type="button" class="chip" [attr.aria-pressed]="timelineView === 'calendar'" (click)="timelineView = 'calendar'">Calendar</button>
+        <button type="button" class="chip" [attr.aria-pressed]="timelineView === 'list'" (click)="timelineView = 'list'">List</button>
       </div>
     </div>
 
-    <!-- Inquiries Section -->
-    <div class="dashboard-card inquiries-card">
-      <h2><i class="fas fa-envelope-open-text"></i> Inquiry Management</h2>
-      <div class="inquiry-list">
-        <div class="inquiry-item" *ngFor="let inq of inquiries">
-          <div class="inquiry-header">
-            <strong>{{ inq.event_details?.title || 'Unknown Event' }}</strong>
-            <span class="status-badge" [ngClass]="inq.status.toLowerCase()">{{ getEnquiryStatusLabel(inq.status) }}</span>
-          </div>
-          <div class="inquiry-meta">
-            <small>Sent: {{ inq.created_at | date:'shortTime' }} on {{ inq.created_at | date }}</small>
-          </div>
-          <div style="margin-top: 0.5rem;" *ngIf="canReenquire(inq)">
-            <button class="btn-secondary" style="font-size: 0.8rem; padding: 0.2rem 0.6rem;" (click)="reenquire(inq)">Reenquire</button>
+    <div class="acts" style="margin-top: 10px;">
+      <input type="date" [(ngModel)]="weddingDate" style="width: 155px;" />
+      <button type="button" class="btn sm" (click)="generateTimeline()">Generate suggested timeline</button>
+      <span class="gap"></span>
+      <select [(ngModel)]="timelineCeremonyFilter" style="width: auto;">
+        <option value="ALL">All events</option>
+        <option *ngFor="let c of ceremonies" [ngValue]="c.id">{{ c.title }}</option>
+      </select>
+    </div>
+
+    <div class="task-form-grid" style="margin-top: 10px;">
+      <input type="text" [(ngModel)]="newMilestoneTitle" placeholder="New milestone title" />
+      <input type="date" [(ngModel)]="newMilestoneDate" />
+      <select [(ngModel)]="newMilestoneCeremony">
+        <option [ngValue]="null">General Wedding</option>
+        <option *ngFor="let c of ceremonies" [ngValue]="c.id">{{ c.title }}</option>
+      </select>
+      <select [(ngModel)]="newMilestoneReminder">
+        <option [ngValue]="3">Remind 3 days before</option>
+        <option [ngValue]="7">Remind 7 days before</option>
+        <option [ngValue]="14">Remind 14 days before</option>
+        <option [ngValue]="30">Remind 30 days before</option>
+      </select>
+      <button type="button" class="btn sm" (click)="createMilestone()">Add Milestone</button>
+    </div>
+  </div>
+
+  <!-- Calendar View -->
+  <div class="card" *ngIf="timelineView === 'calendar'">
+    <div class="sec-head" style="margin-bottom: 10px;">
+      <button type="button" class="btn ghost sm" (click)="shiftCalendar(-1)">&larr; Prev</button>
+      <h3>{{ calendarMonthLabel }}</h3>
+      <button type="button" class="btn ghost sm" (click)="shiftCalendar(1)">Next &rarr;</button>
+    </div>
+    <div class="cal">
+      <div class="h">Sun</div><div class="h">Mon</div><div class="h">Tue</div><div class="h">Wed</div><div class="h">Thu</div><div class="h">Fri</div><div class="h">Sat</div>
+      <div class="day cal-cell" *ngFor="let c of calendarCells" [class.bl]="c.items.length > 0" [class.bk]="c.iso === today">
+        <span *ngIf="c.day">{{ c.day }}</span>
+        <div class="cal-tag" *ngFor="let it of c.items | slice:0:2">{{ it.title }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chronological Timeline View -->
+  <div class="card" *ngIf="timelineView === 'chronological'">
+    <div *ngIf="filteredMilestones.length === 0" class="empty">Generate suggested tasks from your wedding date above.</div>
+    <div class="chrono-item" *ngFor="let m of filteredMilestones">
+      <div class="chrono-dot" [class.done]="m.is_completed" [class.bad]="!m.is_completed && m.due_date && m.due_date < today"></div>
+      <div class="chrono-card">
+        <div class="sec-head">
+          <label class="ck" style="margin: 0;">
+            <input type="checkbox" [checked]="m.is_completed" (change)="toggleMilestone(m)" />
+            <strong [style.textDecoration]="m.is_completed ? 'line-through' : 'none'">{{ m.title }}</strong>
+          </label>
+          <div class="acts">
+            <span class="tag" *ngIf="m.ceremony_title">{{ m.ceremony_title }}</span>
+            <span class="tag" [class.bad]="!m.is_completed && m.due_date && m.due_date < today" [class.ok]="m.is_completed">
+              {{ formatLocalDate(m.due_date) }} · {{ m.is_completed ? 'Done' : daysDeltaLabel(m.due_date) }}
+            </span>
+            <button type="button" class="btn ghost sm" (click)="deleteMilestone(m)">&times;</button>
           </div>
         </div>
+        <small class="muted-sm" *ngIf="m.description">{{ m.description }}</small>
       </div>
-      <div class="empty-state" *ngIf="inquiries.length === 0">
-        You haven't sent any inquiries to vendors yet.
+    </div>
+  </div>
+
+  <!-- List View -->
+  <div class="card scroll" *ngIf="timelineView === 'list'">
+    <table>
+      <tr><th>Done</th><th>Milestone</th><th>Ceremony</th><th>Due Date</th><th>Reminder</th><th>Status</th><th></th></tr>
+      <tr *ngFor="let m of filteredMilestones">
+        <td><input type="checkbox" [checked]="m.is_completed" (change)="toggleMilestone(m)" /></td>
+        <td><b>{{ m.title }}</b></td>
+        <td>{{ m.ceremony_title || m.category }}</td>
+        <td>{{ formatLocalDate(m.due_date) }}</td>
+        <td>{{ m.reminder_days_before || 7 }}d prior</td>
+        <td>
+          <span class="tag ok" *ngIf="m.is_completed">Completed</span>
+          <span class="tag bad" *ngIf="!m.is_completed && m.due_date && m.due_date < today">Overdue</span>
+          <span class="tag" *ngIf="!m.is_completed && (!m.due_date || m.due_date >= today)">{{ daysDeltaLabel(m.due_date) }}</span>
+        </td>
+        <td><button type="button" class="btn ghost sm" (click)="deleteMilestone(m)">&times;</button></td>
+      </tr>
+    </table>
+  </div>
+</ng-container>
+
+<!-- ======================= TAB 4: VENDORS & ENQUIRIES ======================= -->
+<ng-container *ngIf="activeTab === 'vendors'">
+  <!-- Saved Vendors Quick Access -->
+  <div class="card" style="margin-bottom: 14px;" *ngIf="savedVendorCards.length > 0">
+    <div class="sec-head">
+      <h2>Saved vendors</h2>
+      <a routerLink="/saved" class="btn ghost sm">Open all saved</a>
+    </div>
+    <div class="chips" style="margin-top: 8px; margin-bottom: 0;">
+      <a *ngFor="let sv of savedVendorCards" [routerLink]="['/event', sv.id]" class="chip">
+        {{ sv.title }} · {{ sv.category }}
+      </a>
+    </div>
+  </div>
+
+  <!-- Quote Comparison Table -->
+  <div class="card scroll" style="margin-bottom: 14px;" *ngIf="comparedEnquiries.length >= 2">
+    <div class="sec-head">
+      <h2>Quote comparison ({{ comparedEnquiries.length }})</h2>
+      <button type="button" class="btn ghost sm" (click)="compareEnquiryIds.clear()">Clear comparison</button>
+    </div>
+    <table>
+      <tr><th></th><th *ngFor="let q of comparedEnquiries">{{ q.event_details?.title }}</th></tr>
+      <tr><td><b>Status</b></td><td *ngFor="let q of comparedEnquiries">{{ q.is_cancelled ? 'CANCELLED' : q.status }}</td></tr>
+      <tr><td><b>Package</b></td><td *ngFor="let q of comparedEnquiries">{{ q.package_tier || 'Standard' }}</td></tr>
+      <tr><td><b>Quoted Total</b></td><td *ngFor="let q of comparedEnquiries">{{ authService.formatMoney(q.quote_amount || 0) }}</td></tr>
+      <tr><td><b>20% Deposit</b></td><td *ngFor="let q of comparedEnquiries">{{ authService.formatMoney((q.quote_amount || 0) * 0.2) }}</td></tr>
+      <tr><td><b>Valid Until</b></td><td *ngFor="let q of comparedEnquiries">{{ q.quote_valid_until ? formatLocalDate(q.quote_valid_until) : '—' }}</td></tr>
+    </table>
+  </div>
+
+  <!-- Enquiries Progression -->
+  <div class="card">
+    <div class="sec-head">
+      <h2>Vendor enquiries &amp; bookings</h2>
+      <a routerLink="/" class="btn sm">+ Explore Vendors</a>
+    </div>
+
+    <div *ngIf="inquiries.length === 0" class="empty">No vendor enquiries yet. Browse vendors to send your first enquiry.</div>
+
+    <div class="enq-card" *ngFor="let e of inquiries">
+      <div class="sec-head">
+        <div>
+          <strong>{{ e.event_details?.title || 'Vendor Service' }}</strong>
+          <small class="muted-sm" *ngIf="e.event_date"> · Event Date: {{ formatLocalDate(e.event_date) }}</small>
+          <span class="tag" style="margin-left: 6px;">{{ e.package_tier || 'Standard' }}</span>
+        </div>
+        <div class="acts">
+          <label class="ck" style="margin: 0; font-size: 12px;">
+            <input type="checkbox" [checked]="compareEnquiryIds.has(e.id)" (change)="toggleCompareEnquiry(e.id)" />
+            Compare quote
+          </label>
+          <span class="tag" [class.ok]="e.status === 'CONFIRMED' || e.status === 'COMPLETED'" [class.bad]="e.is_cancelled || e.status === 'DECLINED'">
+            {{ e.is_cancelled ? 'CANCELLED' : e.status }}
+          </span>
+        </div>
       </div>
+
+      <div class="stepper" *ngIf="!e.is_cancelled && e.status !== 'DECLINED'">
+        <div *ngFor="let s of stages; let i = index" [class.done]="i < getStageIndex(e.status)" [class.now]="i === getStageIndex(e.status)">
+          {{ s }}
+        </div>
+      </div>
+
+      <!-- Payment Milestones + Contract Attachments -->
+      <div class="enq-details">
+        <span><b>Quote:</b> {{ authService.formatMoney(e.quote_amount || 0) }}</span>
+        <span><b>Deposit (20%):</b> {{ e.deposit_amount ? authService.formatMoney(e.deposit_amount) + ' paid' : 'Pending' }}</span>
+        <span><b>Balance (80%):</b> {{ e.is_paid_full ? 'Settled' : authService.formatMoney((e.quote_amount || 0) - (e.deposit_amount || 0)) }}</span>
+        <span *ngFor="let doc of docsForEnquiry(e.id)" class="tag">Doc: {{ doc.title }}</span>
+      </div>
+
+      <div class="acts" style="margin-top: 8px;">
+        <button type="button" class="btn ghost sm" *ngIf="e.status === 'PENDING'" (click)="reenquire(e)">Remind Vendor</button>
+        <button type="button" class="btn sm" *ngIf="e.status === 'QUOTE'" (click)="openDepositModal(e)">Accept &amp; Pay 20% Deposit</button>
+        <a *ngIf="e.status === 'QUOTE' || e.status === 'CONFIRMED' || e.status === 'COMPLETED'"
+           [href]="eventService.getQuotationPdfUrl(e.id)" target="_blank" class="btn ghost sm">Quotation PDF</a>
+        <button type="button" class="btn ghost sm" (click)="toggleVendorChat(e.id)">
+          {{ openChatEnquiryId === e.id ? 'Hide History' : 'Communication History' }}
+        </button>
+        <a routerLink="/messages" class="btn ghost sm">Message Vendor</a>
+      </div>
+
+      <!-- Vendor Communication History -->
+      <div class="chat-history" *ngIf="openChatEnquiryId === e.id">
+        <div *ngIf="!chatHistoryByEnquiry[e.id]?.length" class="muted-sm">No chat messages recorded for this enquiry yet.</div>
+        <div class="act-line" *ngFor="let msg of chatHistoryByEnquiry[e.id] || []">
+          <span><b>{{ msg.sender_name || 'Member' }}:</b> {{ msg.message }}</span>
+          <small class="muted-sm">{{ msg.timestamp | date:'short' }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- ======================= TAB 5: MULTI-EVENT CEREMONIES ======================= -->
+<ng-container *ngIf="activeTab === 'events'">
+  <div class="card" style="margin-bottom: 14px;">
+    <h2>{{ editingCeremonyId ? 'Edit ceremony' : 'Add wedding ceremony' }}</h2>
+    <div class="task-form-grid" style="margin-top: 10px;">
+      <select [(ngModel)]="newCeremony.event_type">
+        <option *ngFor="let t of ceremonyTypes" [value]="t">{{ t }}</option>
+      </select>
+      <input type="text" [(ngModel)]="newCeremony.title" placeholder="Ceremony title (e.g., Sunset Haldi)" />
+      <input type="date" [(ngModel)]="newCeremony.event_date" />
+      <input type="time" [(ngModel)]="newCeremony.start_time" />
+      <input type="text" [(ngModel)]="newCeremony.venue_name" placeholder="Venue name" />
+      <input type="number" [(ngModel)]="newCeremony.guest_estimate" min="0" placeholder="Guest estimate" />
+      <input type="number" [(ngModel)]="newCeremony.budget_allocation" min="0" [placeholder]="'Budget (' + authService.getCurrency() + ')'" />
+    </div>
+    <div class="acts" style="margin-top: 8px;">
+      <input type="text" [(ngModel)]="newCeremony.schedule_notes" placeholder="Schedule & ritual notes" style="flex: 1;" />
+      <button type="button" class="btn sm" (click)="saveCeremony()">{{ editingCeremonyId ? 'Update Ceremony' : 'Add Ceremony' }}</button>
+      <button type="button" class="btn ghost sm" *ngIf="editingCeremonyId" (click)="editingCeremonyId = null; newCeremony = { event_type: 'HALDI', title: '', guest_estimate: 100, budget_allocation: 0 }">Cancel</button>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));">
+    <div class="card" *ngFor="let c of ceremonies">
+      <div class="sec-head">
+        <div>
+          <span class="tag">{{ c.event_type }}</span>
+          <h3 style="margin-top: 4px;">{{ c.title }}</h3>
+        </div>
+        <div class="acts">
+          <button type="button" class="btn ghost sm" (click)="editCeremony(c)">Edit</button>
+          <button type="button" class="btn danger sm" (click)="deleteCeremony(c)">&times;</button>
+        </div>
+      </div>
+      <p class="muted-sm" style="margin: 6px 0;">
+        <b>Date:</b> {{ formatLocalDate(c.event_date) }}
+        <span *ngIf="c.start_time"> at {{ c.start_time }}</span><br />
+        <b>Venue:</b> {{ c.venue_name || 'TBD' }}<br />
+        <b>Guests:</b> {{ c.guest_estimate }} · <b>Budget:</b> {{ authService.formatMoney(c.budget_allocation || 0) }} ·
+        <b>Tasks:</b> {{ tasksCountForCeremony(c.id) }}
+      </p>
+      <p *ngIf="c.schedule_notes" style="font-size: 13px;">{{ c.schedule_notes }}</p>
+
+      <!-- Assigned Vendors -->
+      <div style="border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px;">
+        <b style="font-size: 12px;">Assigned Vendors</b>
+        <div class="chips" style="margin: 6px 0;">
+          <span class="tag ok" *ngFor="let av of c.assigned_vendors || []">
+            {{ av.title }} ({{ av.status }})
+            <button type="button" class="inline-x" (click)="removeVendorFromCeremony(c, av.enquiry_id)">&times;</button>
+          </span>
+        </div>
+        <div class="acts" *ngIf="inquiries.length > 0 && c.id">
+          <select [(ngModel)]="vendorAssignSelection[c.id]" style="flex: 1;">
+            <option [ngValue]="null">Assign vendor from enquiries...</option>
+            <option *ngFor="let e of inquiries" [ngValue]="e.id">{{ e.event_details?.title }} ({{ e.status }})</option>
+          </select>
+          <button type="button" class="btn ghost sm" (click)="assignVendorToCeremony(c)">Assign</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- ======================= TAB 6: DOCUMENTS & RECORDS ======================= -->
+<ng-container *ngIf="activeTab === 'documents'">
+  <div class="card" style="margin-bottom: 14px;">
+    <h2>Upload or attach document</h2>
+    <div class="task-form-grid" style="margin-top: 10px;">
+      <input type="text" [(ngModel)]="newDocTitle" placeholder="Document title" />
+      <select [(ngModel)]="newDocType">
+        <option value="QUOTATION">Vendor Quotation</option>
+        <option value="AGREEMENT">Booking Agreement</option>
+        <option value="CONTRACT">Contract</option>
+        <option value="RECEIPT">Receipt</option>
+        <option value="INVOICE">Invoice</option>
+        <option value="PAYMENT_PROOF">Payment Proof</option>
+        <option value="OTHER">Other Record</option>
+      </select>
+      <select [(ngModel)]="newDocEnquiryId">
+        <option [ngValue]="null">Link Vendor Enquiry (optional)</option>
+        <option *ngFor="let e of inquiries" [ngValue]="e.id">{{ e.event_details?.title }}</option>
+      </select>
+      <select [(ngModel)]="newDocCeremonyId">
+        <option [ngValue]="null">Link Ceremony (optional)</option>
+        <option *ngFor="let c of ceremonies" [ngValue]="c.id">{{ c.title }}</option>
+      </select>
+      <input type="url" [(ngModel)]="newDocUrl" placeholder="External URL (or upload file below)" />
+      <input type="file" (change)="onDocFileSelected($event)" />
+    </div>
+    <div class="acts" style="margin-top: 8px;">
+      <input type="text" [(ngModel)]="newDocNotes" placeholder="Notes / reference number" style="flex: 1;" />
+      <button type="button" class="btn sm" (click)="uploadDocument()">Save Document</button>
+    </div>
+  </div>
+
+  <div class="card scroll">
+    <div class="sec-head" style="margin-bottom: 10px;">
+      <h2>Workspace records</h2>
+      <select [(ngModel)]="docFilter" (change)="loadDocuments()" style="width: auto;">
+        <option value="ALL">All types</option>
+        <option value="QUOTATION">Quotations</option>
+        <option value="AGREEMENT">Agreements</option>
+        <option value="CONTRACT">Contracts</option>
+        <option value="RECEIPT">Receipts</option>
+        <option value="INVOICE">Invoices</option>
+        <option value="PAYMENT_PROOF">Payment Proofs</option>
+      </select>
+    </div>
+
+    <div *ngIf="documents.length === 0" class="empty">No uploaded workspace records yet.</div>
+    <table *ngIf="documents.length > 0">
+      <tr><th>Document</th><th>Type</th><th>Linked To</th><th>Added</th><th></th></tr>
+      <tr *ngFor="let d of documents">
+        <td><b>{{ d.title }}</b><div class="muted-sm" *ngIf="d.notes">{{ d.notes }}</div></td>
+        <td><span class="tag">{{ d.doc_type }}</span></td>
+        <td>{{ d.enquiry_title || d.ceremony_title || 'General' }}</td>
+        <td>{{ d.uploaded_at | date:'mediumDate' }}</td>
+        <td class="acts">
+          <a *ngIf="d.file || d.external_url" [href]="d.file ? getFileUrl(d.file) : d.external_url" target="_blank" class="btn ghost sm">Open</a>
+          <button type="button" class="btn danger sm" (click)="deleteDocument(d)">&times;</button>
+        </td>
+      </tr>
+    </table>
+  </div>
+</ng-container>
+
+<!-- ======================= TAB 7: FAMILY COLLABORATION ======================= -->
+<ng-container *ngIf="activeTab === 'family'">
+  <div class="two">
+    <div class="card" *ngIf="activeWorkspace">
+      <h2>Wedding workspace details</h2>
+      <label>Couple Names</label>
+      <input type="text" [(ngModel)]="activeWorkspace.couple_names" />
+      <div class="two">
+        <div><label>Wedding Date</label><input type="date" [(ngModel)]="activeWorkspace.wedding_date" /></div>
+        <div><label>Location</label><input type="text" [(ngModel)]="activeWorkspace.wedding_location" placeholder="City / Destination" /></div>
+      </div>
+      <label>Workspace Notes</label>
+      <textarea rows="2" [(ngModel)]="activeWorkspace.notes"></textarea>
+      <div class="acts" style="margin-top: 10px;">
+        <button type="button" class="btn sm" (click)="saveWorkspaceSettings()">Save Workspace</button>
+      </div>
+    </div>
+
+    <div class="card" *ngIf="activeWorkspace">
+      <h2>Invite collaborator</h2>
+      <p class="sub">Share planning securely with your partner, family members, or wedding planner.</p>
+      <div class="acts">
+        <input type="text" [(ngModel)]="inviteIdentifier" placeholder="Registered username or email" style="flex: 1;" />
+        <select [(ngModel)]="inviteRole" style="width: auto;">
+          <option value="CO_PLANNER">Co-Planner (Full Edit)</option>
+          <option value="PLANNER">Wedding Planner</option>
+          <option value="FAMILY">Family Member</option>
+          <option value="VIEWER">View Only</option>
+        </select>
+        <button type="button" class="btn sm" (click)="inviteCollaborator()">Invite</button>
+      </div>
+
+      <table style="margin-top: 12px;">
+        <tr><th>Member</th><th>Role</th><th></th></tr>
+        <tr>
+          <td><b>{{ activeWorkspace.owner_name }}</b></td>
+          <td><span class="tag ok">Owner</span></td>
+          <td>—</td>
+        </tr>
+        <tr *ngFor="let col of activeWorkspace.collaborators">
+          <td><b>{{ col.username }}</b> <small class="muted-sm">{{ col.email }}</small></td>
+          <td>
+            <select [ngModel]="col.role" (ngModelChange)="changeCollaboratorRole(col.id, $event)" style="width: auto; padding: 4px 8px;">
+              <option value="CO_PLANNER">Co-Planner</option>
+              <option value="PLANNER">Planner</option>
+              <option value="FAMILY">Family</option>
+              <option value="VIEWER">Viewer</option>
+            </select>
+          </td>
+          <td><button type="button" class="btn danger sm" (click)="removeCollaborator(col.id)">Remove</button></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top: 14px;">
+    <div class="card">
+      <h2>Family discussion</h2>
+      <div class="acts" style="margin: 8px 0;">
+        <input type="text" [(ngModel)]="newWsComment" placeholder="Share a planning note with collaborators..." style="flex: 1;" />
+        <button type="button" class="btn sm" (click)="postWsComment()">Post</button>
+      </div>
+      <div class="act-line" *ngFor="let c of wsComments">
+        <span><b>{{ c.author_name }}:</b> {{ c.body }}</span>
+        <small class="muted-sm">{{ c.created_at | date:'short' }}</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Workspace activity log</h2>
+      <div class="act-line" *ngFor="let a of activities | slice:0:12">
+        <span><b>{{ a.actor_name }}:</b> {{ a.action }}</span>
+        <small class="muted-sm">{{ a.created_at | date:'short' }}</small>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Deposit Payment Modal -->
+<div class="modal" *ngIf="activeEnquiry">
+  <div class="card">
+    <h3>Pay {{ authService.formatMoney((activeEnquiry.quote_amount || 0) * 0.2) }}</h3>
+    <p class="sub">{{ activeEnquiry.event_details?.title }} · 20% deposit</p>
+    <div class="chips">
+      <button type="button" class="chip" [attr.aria-pressed]="payMethod === 'UPI'" (click)="payMethod = 'UPI'; payError = ''">UPI</button>
+      <button type="button" class="chip" [attr.aria-pressed]="payMethod === 'CARD'" (click)="payMethod = 'CARD'; payError = ''">Card</button>
+      <button type="button" class="chip" [attr.aria-pressed]="payMethod === 'NB'" (click)="payMethod = 'NB'; payError = ''">Net banking</button>
+    </div>
+    <ng-container *ngIf="payMethod === 'UPI'">
+      <label>UPI ID</label>
+      <input type="text" [(ngModel)]="upiId" placeholder="name@bank" />
+    </ng-container>
+    <ng-container *ngIf="payMethod === 'CARD'">
+      <label>Card number</label>
+      <input type="text" [(ngModel)]="cardNumber" placeholder="1234 5678 9012 3456" />
+      <div class="two">
+        <div><label>Expiry</label><input type="text" [(ngModel)]="cardExp" placeholder="MM/YY" /></div>
+        <div><label>CVV</label><input type="password" [(ngModel)]="cardCvv" maxlength="3" /></div>
+      </div>
+    </ng-container>
+    <div class="err">{{ payError }}</div>
+    <div class="acts" style="margin-top: 10px;">
+      <button type="button" class="btn" [disabled]="payBusy" (click)="payDeposit()">{{ payBusy ? 'Processing...' : 'Pay deposit' }}</button>
+      <button type="button" class="btn ghost" (click)="activeEnquiry = null">Cancel</button>
     </div>
   </div>
 </div>

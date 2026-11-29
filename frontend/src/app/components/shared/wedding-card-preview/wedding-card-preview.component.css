@@ -1,0 +1,290 @@
+:host {
+  display: block;
+}
+
+.inv-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4.25;
+  border-radius: 14px;
+  padding: 26px 20px;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 10px 28px rgba(32, 18, 28, 0.14);
+  transform-origin: top center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inv-canvas.landscape {
+  aspect-ratio: 4 / 2.85;
+  padding: 20px 30px;
+}
+
+.inv-canvas.compact {
+  padding: 18px 14px;
+  border-radius: 12px;
+}
+
+.inv-frame {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.inv-frame-inner {
+  position: absolute;
+  inset: 15px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.inv-arch {
+  position: absolute;
+  inset: 18px 20px;
+  border: 1.25px solid currentColor;
+  border-top-left-radius: 160px;
+  border-top-right-radius: 160px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.inv-geo {
+  position: absolute;
+  inset: 22px;
+  border: 1.3px solid currentColor;
+  transform: rotate(3deg);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.inv-monogram {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.3px solid currentColor;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.art-corner-tr {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42%;
+  height: auto;
+  pointer-events: none;
+}
+
+.art-kathakali {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  width: 30%;
+  height: auto;
+  pointer-events: none;
+}
+
+.inv-canvas.landscape .inv-arch {
+  border-radius: 28px;
+}
+
+.art-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.art-corner-tl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 56%;
+  height: auto;
+  pointer-events: none;
+}
+
+.art-rings {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68px;
+  height: auto;
+  pointer-events: none;
+}
+
+.art-peacock {
+  position: absolute;
+  left: 8px;
+  top: 18%;
+  width: 34%;
+  height: auto;
+  pointer-events: none;
+}
+
+.art-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.inv-content {
+  position: relative;
+  z-index: 2;
+  max-width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.inv-eyebrow {
+  margin: 0;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.inv-names {
+  margin: 4px 0;
+  color: inherit;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.05;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.inv-canvas.compact .inv-names {
+  font-size: 22px;
+}
+
+.inv-canvas.landscape .inv-names {
+  flex-direction: row;
+  gap: 10px;
+  font-size: 28px;
+}
+
+.inv-amp {
+  font-size: 0.65em;
+  opacity: 0.88;
+}
+
+.inv-message {
+  margin: 4px auto;
+  max-width: 240px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10.5px;
+  line-height: 1.45;
+  opacity: 0.88;
+}
+
+.inv-canvas.compact .inv-message {
+  font-size: 8.5px;
+  max-width: 175px;
+}
+
+.inv-ornament {
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.inv-date-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.inv-weekday,
+.inv-month {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  padding: 2px 4px;
+}
+
+.inv-day {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.inv-canvas.compact .inv-day {
+  font-size: 22px;
+}
+
+.inv-year {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.inv-time,
+.inv-venue {
+  margin: 0;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
+.inv-canvas.compact .inv-time,
+.inv-canvas.compact .inv-venue {
+  font-size: 8.5px;
+}
+
+/* Signature subtle backdrop washes */
+.motif-kerala-temple {
+  background-image: radial-gradient(circle at 50% 42%, rgba(255, 250, 236, 0.7), rgba(242, 224, 186, 0.45));
+}
+
+.motif-royal-crimson {
+  background-image: radial-gradient(circle at 50% 35%, rgba(122, 24, 42, 0.88), rgba(45, 5, 13, 0.96));
+}
+
+.motif-blush-floral {
+  background-image: radial-gradient(circle at 50% 45%, rgba(255, 245, 243, 0.75), rgba(244, 212, 206, 0.5));
+}
+
+.motif-emerald-botanical {
+  background-image: radial-gradient(circle at 50% 40%, rgba(21, 72, 54, 0.88), rgba(7, 29, 22, 0.96));
+}
+
+.motif-midnight-velvet {
+  background-image: radial-gradient(circle at 50% 35%, rgba(72, 32, 68, 0.88), rgba(24, 8, 24, 0.98));
+}

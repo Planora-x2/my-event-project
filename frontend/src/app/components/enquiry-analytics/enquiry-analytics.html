@@ -1,149 +1,141 @@
-<div class="analytics-container animate-fade-in">
+<h1>Enquiries</h1>
+<p class="sub">Move each lead forward and send itemized PDF quotations. The couple is notified.</p>
 
-  <div class="analytics-header">
-    <div>
-      <div class="floral-sep">✿</div>
-      <h1 class="page-title"><span class="text-gradient">Enquiry</span> Analytics</h1>
-      <p class="text-muted">Track event engagement and user interest clicks</p>
-    </div>
-    <button routerLink="/client-dashboard" class="btn btn-secondary" *ngIf="!isAdmin">
-      ← Back to Planner
-    </button>
-    <button routerLink="/admin-dashboard" class="btn btn-secondary" *ngIf="isAdmin">
-      ← Back to Admin
-    </button>
-  </div>
+<div class="chips">
+  <button type="button" class="chip" [attr.aria-pressed]="filter === 'ALL'" (click)="filter = 'ALL'">All</button>
+  <button type="button" class="chip" [attr.aria-pressed]="filter === 'NEW'" (click)="filter = 'NEW'">New</button>
+  <button type="button" class="chip" [attr.aria-pressed]="filter === 'LIVE'" (click)="filter = 'LIVE'">In progress</button>
+  <button type="button" class="chip" [attr.aria-pressed]="filter === 'DONE'" (click)="filter = 'DONE'">Completed</button>
+</div>
 
-  <!-- Advanced Filters -->
-  <div class="analytics-card glass animate-fade-in" style="animation-delay:0.05s; margin-bottom: 2rem;">
-    <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
-      
-      <div style="flex: 1; min-width: 200px;" *ngIf="isAdmin">
-        <label style="display: block; font-family: 'Playfair Display', serif; color: var(--primary); margin-bottom: 0.5rem;">Filter by Client ID</label>
-        <input type="text" [(ngModel)]="selectedClientId" (change)="loadEnquiries()" placeholder="e.g. 5" class="input-field" style="width: 100%;">
-      </div>
+<div class="card scroll">
+  <div *ngIf="filteredEnquiries.length === 0" class="empty">No enquiries yet.</div>
 
-      <div style="flex: 1; min-width: 200px;">
-        <label style="display: block; font-family: 'Playfair Display', serif; color: var(--primary); margin-bottom: 0.5rem;">Filter by Event</label>
-        <select [(ngModel)]="selectedEventId" (change)="applyFilters()" class="input-field" style="width: 100%;">
-          <option value="">All Events</option>
-          <option *ngFor="let ev of managedEvents" [value]="ev.id">{{ ev.title }}</option>
-        </select>
-      </div>
-
-      <div style="flex: 1; min-width: 200px;">
-        <label style="display: block; font-family: 'Playfair Display', serif; color: var(--primary); margin-bottom: 0.5rem;">Date Range</label>
-        <select [(ngModel)]="dateRange" (change)="applyFilters()" class="input-field" style="width: 100%;">
-          <option value="all">All Time</option>
-          <option value="today">Today</option>
-          <option value="week">Past 7 Days</option>
-          <option value="month">Past 30 Days</option>
-        </select>
-      </div>
-      
-    </div>
-  </div>
-
-  <!-- Summary Cards -->
-  <div style="margin-bottom: 2rem; display: flex; gap: 1rem;">
-    <div class="chart-card glass" style="flex: 1; text-align: center; padding: 2rem;">
-      <h3 style="font-family: 'Playfair Display', serif; color: var(--text-muted); margin-bottom: 0.5rem;">Total Enquiries</h3>
-      <div style="font-size: 3rem; color: var(--primary); font-weight: bold;">{{ getTotalEnquiries() }}</div>
-    </div>
-  </div>
-
-  <!-- Charts -->
-  <div class="charts-grid">
-    <!-- Bar Chart -->
-    <div class="chart-card glass animate-fade-in" style="animation-delay:0.1s">
-      <h3 class="chart-title">📊 Enquiries per Wedding</h3>
-      <div class="scrollable-chart-wrapper">
-        <div class="chart-wrapper" style="min-width: 500px; height: 300px;">
-          <canvas baseChart [data]="enquiryByEventChartData" [options]="chartOptions" type="bar"></canvas>
+  <table *ngIf="filteredEnquiries.length > 0">
+    <tr><th>Event</th><th>Contact</th><th>Stage</th><th></th></tr>
+    <tr *ngFor="let e of filteredEnquiries">
+      <td>
+        <b>{{ e.event_details?.title }}</b>
+        <div *ngIf="e.event_date"><small>Date: {{ e.event_date }}</small></div>
+        <div *ngIf="e.quote_reference"><small class="tag">{{ e.quote_reference }} · {{ authService.formatMoney(e.quote_amount) }}</small></div>
+        <div *ngIf="e.reschedule_status === 'PENDING'">
+          <small *ngIf="e.reschedule_by === 'CLIENT'">Reschedule to {{ e.reschedule_date }} awaiting couple</small>
+          <ng-container *ngIf="e.reschedule_by === 'USER'">
+            <small>Couple requested {{ e.reschedule_date }}</small>
+            <button type="button" class="btn sm" (click)="respondReschedule(e, 'approve')">Approve</button>
+            <button type="button" class="btn ghost sm" (click)="respondReschedule(e, 'decline')">Decline</button>
+          </ng-container>
         </div>
-      </div>
+      </td>
+      <td>
+        {{ e.user_details?.username || 'Guest' }}<br />
+        <small style="color: var(--text-muted);">{{ e.name || '—' }} · {{ e.mobile_number || '—' }}</small>
+      </td>
+      <td>
+        <div style="min-width: 320px;">
+          <div class="stepper">
+            <div *ngFor="let s of stages; let i = index"
+                 [class.done]="i < getStageIndex(e.status)"
+                 [class.now]="i === getStageIndex(e.status)">
+              {{ s }}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td class="acts">
+        <span class="tag bad" *ngIf="e.is_cancelled">Cancelled</span>
+        <ng-container *ngIf="!e.is_cancelled">
+          <button type="button" class="btn sm" *ngIf="e.status === 'PENDING'" (click)="accept(e)">Accept enquiry</button>
+          <button type="button" class="btn sm" *ngIf="e.status === 'ACCEPTED'" (click)="openQuoteModal(e)">Send quotation</button>
+          <ng-container *ngIf="e.status === 'QUOTE'">
+            <span class="tag">Awaiting couple</span>
+            <button type="button" class="btn ghost sm" (click)="openQuoteModal(e)">Edit quote</button>
+          </ng-container>
+          <a *ngIf="e.quote_amount > 0" [href]="eventService.getQuotationPdfUrl(e.id)" target="_blank" class="btn ghost sm">
+            Quotation PDF
+          </a>
+          <ng-container *ngIf="e.status === 'CONFIRMED'">
+            <button type="button" class="btn sm" (click)="complete(e)">Mark completed</button>
+            <button type="button" class="btn ghost sm" (click)="rescheduleTarget = e; newDate = ''; modalError = ''">Reschedule</button>
+            <button type="button" class="btn danger sm" (click)="cancelTarget = e; cancelConfirmed = false; modalError = ''">Cancel</button>
+          </ng-container>
+          <span class="tag ok" *ngIf="e.status === 'COMPLETED'">Completed</span>
+        </ng-container>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<!-- Quotation & PDF Builder Modal -->
+<div class="modal" *ngIf="quoteTarget">
+  <div class="card" style="max-width: 600px;">
+    <h3>Create Quotation &amp; Payment Schedule</h3>
+    <p class="sub">{{ quoteTarget.event_details?.title }} · Client: {{ quoteTarget.name || quoteTarget.user_details?.username }}</p>
+
+    <div *ngFor="let item of quoteItems; let i = index" class="acts" style="margin-bottom: 8px;">
+      <input type="text" [(ngModel)]="item.description" placeholder="Item description" style="flex: 2;" />
+      <input type="number" [(ngModel)]="item.qty" min="1" placeholder="Qty" style="width: 70px;" />
+      <input type="number" [(ngModel)]="item.unit_price" min="0" placeholder="Price ($)" style="width: 110px;" />
+      <button type="button" class="btn ghost sm" *ngIf="quoteItems.length > 1" (click)="removeQuoteItem(i)">×</button>
+    </div>
+    <button type="button" class="btn ghost sm" (click)="addQuoteItem()">+ Add line item</button>
+
+    <div class="two">
+      <div><label>Discount ($)</label><input type="number" [(ngModel)]="quoteDiscount" min="0" /></div>
+      <div><label>Tax (%)</label><input type="number" [(ngModel)]="quoteTaxRate" min="0" /></div>
     </div>
 
-    <!-- Donut Chart -->
-    <div class="chart-card glass animate-fade-in" style="animation-delay:0.15s">
-      <h3 class="chart-title">👤 User Engagement</h3>
-      <div class="chart-wrapper" style="height: 300px;">
-        <canvas baseChart [data]="enquiryByTypeChartData" [options]="donutChartOptions" type="doughnut"></canvas>
-      </div>
+    <label>Valid until</label>
+    <input type="date" [(ngModel)]="quoteValidUntil" />
+
+    <label>Notes for couple</label>
+    <textarea rows="2" [(ngModel)]="quoteNotes"></textarea>
+
+    <label>Contract terms</label>
+    <textarea rows="2" [(ngModel)]="quoteTerms"></textarea>
+
+    <div class="card" style="background: var(--background); margin: 12px 0; padding: 12px;">
+      <div><b>Grand Total:</b> {{ authService.formatMoney(quoteGrandTotal) }}</div>
+      <div><small style="color: var(--text-muted);">20% Deposit Required: {{ authService.formatMoney(quoteGrandTotal * 0.2) }}</small></div>
+    </div>
+
+    <div class="acts">
+      <button type="button" class="btn" (click)="submitQuotation()">Send Quotation &amp; Generate PDF</button>
+      <button type="button" class="btn ghost" (click)="quoteTarget = null">Close</button>
     </div>
   </div>
+</div>
 
-  <!-- Detailed Table -->
-  <div class="analytics-card glass animate-fade-in" style="animation-delay:0.2s">
-    <div class="analytics-card-header">
-      <div class="floral-sep">✿</div>
-      <h2 class="analytics-section-title">💌 Enquiry Log</h2>
-      <p class="text-muted" style="font-size:0.85rem">Detailed log of user interest clicks</p>
-    </div>
-    <div class="table-wrapper">
-      <table class="analytics-table">
-        <thead>
-          <tr>
-            <th>Event Name</th>
-            <th>Date & Time</th>
-            <th>User Account</th>
-            <th>Name</th>
-            <th>Mobile Number</th>
-            <th>Email</th>
-            <th>Status / Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let eq of filteredEnquiries" class="table-row-animate">
-            <td>
-              <span class="event-name-cell">{{ eq.event_details?.title || 'Unknown Event' }}</span>
-            </td>
-            <td>
-              <span class="date-chip" style="white-space: nowrap;">{{ eq.created_at | date:'medium' }}</span>
-            </td>
-            <td>
-              <div class="guest-cell" *ngIf="eq.user_details">
-                <div class="guest-avatar">{{ (eq.user_details.first_name || eq.user_details.username)?.charAt(0)?.toUpperCase() }}</div>
-                <span>{{ eq.user_details.first_name }} {{ eq.user_details.last_name }}
-                  <small class="text-muted">({{ eq.user_details.username }})</small>
-                </span>
-              </div>
-              <div class="guest-cell" *ngIf="!eq.user_details">
-                <div class="guest-avatar" style="background: var(--text-muted); color: white;">?</div>
-                <span class="text-muted" style="font-style: italic;">Unknown User</span>
-              </div>
-            </td>
-            <td class="text-muted" style="font-size:0.85rem">
-              {{ eq.name || '—' }}
-            </td>
-            <td class="text-muted" style="font-size:0.85rem">
-              {{ eq.mobile_number || '—' }}
-            </td>
-            <td class="text-muted" style="font-size:0.85rem">
-              {{ eq.user_details?.email || '—' }}
-            </td>
-            <td>
-              <button class="ios-btn ios-btn-primary" *ngIf="eq.status === 'PENDING'" (click)="acceptEnquiry(eq)">Accept Enquiry</button>
-              <div *ngIf="eq.status === 'ACCEPTED'" style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start;">
-                <span class="badge badge-green" style="border-radius: 999px;">Accepted</span>
-                <button class="ios-btn ios-btn-secondary" (click)="completeEnquiry(eq)">Set as Completed</button>
-              </div>
-              <span class="badge badge-gold" *ngIf="eq.status === 'RESPONDED' || eq.status === 'SCHEDULED' || eq.status === 'QUOTE'" style="border-radius: 999px;">{{ eq.status }}</span>
-              <span class="badge badge-rose" *ngIf="eq.status === 'CONFIRMED'" style="border-radius: 999px;">Confirmed</span>
-              <span class="badge badge-green" *ngIf="eq.status === 'COMPLETED'" style="border-radius: 999px;">Completed</span>
-            </td>
-          </tr>
-          <tr *ngIf="filteredEnquiries.length === 0">
-            <td colspan="7" class="empty-row">
-              <div class="empty-cell">
-                <span>💌</span>
-                <p>No enquiries found for the selected filters.</p>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+<div class="modal" *ngIf="rescheduleTarget">
+  <div class="card">
+    <h3>Request a new date</h3>
+    <p class="sub">{{ rescheduleTarget.event_details?.title }}</p>
+    <label>New date</label>
+    <input type="date" [(ngModel)]="newDate" />
+    <div class="err">{{ modalError }}</div>
+    <div class="acts">
+      <button type="button" class="btn" (click)="submitReschedule()">Send request</button>
+      <button type="button" class="btn ghost" (click)="rescheduleTarget = null">Close</button>
     </div>
   </div>
+</div>
 
+<div class="modal" *ngIf="cancelTarget">
+  <div class="card">
+    <h3>Cancel booking</h3>
+    <p class="sub">Vendor cancellation issues a full refund to the couple.</p>
+    <label>Reason</label>
+    <select [(ngModel)]="cancelReason">
+      <option>Unavailable on the date</option>
+      <option>Double booked</option>
+      <option>Couple requested</option>
+      <option>Other</option>
+    </select>
+    <label class="ck"><input type="checkbox" [(ngModel)]="cancelConfirmed" /> I understand this cannot be undone</label>
+    <div class="err">{{ modalError }}</div>
+    <div class="acts">
+      <button type="button" class="btn danger" (click)="submitCancel()">Cancel booking</button>
+      <button type="button" class="btn ghost" (click)="cancelTarget = null">Keep booking</button>
+    </div>
+  </div>
 </div>
